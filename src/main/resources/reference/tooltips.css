@@ -1,8 +1,7 @@
-/* BlueMap's default pin is anchored 45px from the top. Item icons are centered. */
+/* Keep explicit sign lines in geometry popups and custom-image tooltips. */
 .bmsm-pin { --bmsm-anchor: 45px; }
 .bmsm-pin.bmsm-anchor-16 { --bmsm-anchor: 16px; }
 
-/* BlueMap already translates the box by its height plus the pointer. */
 #map-container .bm-marker-html.bmsm-pin .bm-marker-poi-label {
     top: calc(-4px - var(--bmsm-anchor));
 }
@@ -12,4 +11,67 @@
     width: max-content;
     max-width: none;
     white-space: nowrap;
+}
+
+/* Only frame built-in and item pins. Admin-supplied artwork keeps its own anchor. */
+#map-container .bm-marker-html.bmsm-pin:has(> img:is([src*="signmarkers/items/"], [src$="assets/poi.svg"])) {
+    --pin-ink: #fff3ca;
+    --pin-surface: #142527;
+    display: flex;
+    width: max-content;
+    align-items: center;
+    box-sizing: border-box;
+    padding: 1px 2px;
+    border: 2px solid var(--pin-ink);
+    border-radius: 6px;
+    background: var(--pin-surface);
+    filter: drop-shadow(0 2px 3px #0009);
+    /* BlueMap places the top left at the sign. Keep the tip fixed as the box grows. */
+    transform: translate(-50%, calc(-100% - 6px));
+    pointer-events: auto;
+    cursor: pointer;
+
+    &::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: -6px;
+        box-sizing: border-box;
+        width: 10px;
+        height: 10px;
+        background: var(--pin-surface);
+        border: solid var(--pin-ink);
+        border-width: 0 2px 2px 0;
+        transform: translateX(-50%) rotate(45deg);
+        pointer-events: none;
+    }
+
+    & > .bm-marker-poi-icon {
+        width: 32px;
+        height: 32px;
+        object-fit: contain;
+        transform: none !important;
+        opacity: 1;
+        filter: none;
+    }
+
+    & > .bm-marker-poi-label {
+        display: none;
+        position: static;
+        transform: none;
+        padding: 3px 9px 3px 6px;
+        background: transparent;
+        color: var(--pin-ink);
+        filter: none;
+        line-height: 1.25;
+        font-weight: 600;
+        opacity: 1;
+    }
+
+    & > .bm-marker-poi-label::after { display: none; }
+    &.bm-marker-highlight > .bm-marker-poi-label:not(:empty) { display: block; }
+}
+
+#map-container :has(> .bmsm-pin.bm-marker-highlight) {
+    z-index: 10000 !important;
 }

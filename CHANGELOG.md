@@ -8,7 +8,7 @@ This is the first Paper version in this fork. It runs on Paper 26.3 with Java 25
 
 - **Pick your own icon.** Put `:carrot:` below the tag on your farm sign. Click **Sign icons** on BlueMap or type `/signmarkers icons` in Minecraft to find more.
 - **Make your own map layers** if your server allows it. You can share a layer with other players without connecting their routes to yours.
-- **Read the sign above the pin.** Each line of text stays on one line and the icon stays visible.
+- **Click a pin to read the sign.** The bubble expands beside the icon. Each line stays on one line and the tip still points to the sign.
 
 The [player guide](docs/player-guide.md) has signs you can copy.
 

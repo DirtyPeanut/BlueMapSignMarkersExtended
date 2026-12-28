@@ -11,9 +11,9 @@ Community Farm
 Please replant
 ```
 
-Here's how it looks on the map.
+Look for the carrot on the map. The tip of the pin points to your sign. Click the pin to see the text next to the carrot. Click anywhere else on the map to close it.
 
-![A carrot with Community Farm and Please replant on separate lines above it](images/pin.jpg)
+![A carrot beside Community Farm and Please replant on separate lines](images/pin.jpg)
 
 `[poi]` puts the pin under **Points of Interest**. `:carrot:` gives it a carrot icon. If you just want a regular pin, skip the carrot and put the name on the second line.
 

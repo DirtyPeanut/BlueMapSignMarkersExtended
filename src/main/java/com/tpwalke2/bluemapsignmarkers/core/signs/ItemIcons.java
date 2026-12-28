@@ -100,8 +100,9 @@ public final class ItemIcons {
                     .mapToInt(group -> group.offsetY()).distinct().sorted()
                     .forEach(y -> styles.append(".bmsm-pin.bmsm-anchor-").append(y)
                             .append(" { --bmsm-anchor: ").append(Math.max(0, y)).append("px; }\n"));
-            write(path, styles.toString().getBytes(UTF_8));
-            app.registerStyle("signmarkers/tooltips.css");
+            var cssText = styles.toString();
+            write(path, cssText.getBytes(UTF_8));
+            app.registerStyle("signmarkers/tooltips.css?v=" + Integer.toHexString(cssText.hashCode()));
         } catch (Exception ex) {
             LOG.warn("Could not register sign tooltip styles", ex);
         }

@@ -282,8 +282,11 @@ class PaperLifecycleTest {
         ItemIcons.configure(dir, dir, "26.3");
         try {
             ItemIcons.publish(api);
-            assertEquals(List.of("signmarkers/tooltips.css"), api.styles);
-            var css = Files.readString(api.web.resolve(api.styles.getFirst()));
+            var css = Files.readString(api.web.resolve("signmarkers/tooltips.css"));
+            assertEquals(List.of("signmarkers/tooltips.css?v=" + Integer.toHexString(css.hashCode())), api.styles);
+            assertTrue(css.contains(".bm-marker-html.bmsm-pin:has("));
+            assertTrue(css.contains(".bm-marker-highlight > .bm-marker-poi-label"));
+            assertTrue(css.contains("translate(-50%, calc(-100% - 6px))"));
             assertTrue(css.contains(":has(.bmsm-detail)"));
             assertTrue(css.contains("white-space: nowrap"));
             assertTrue(css.contains("max-width: none"));
