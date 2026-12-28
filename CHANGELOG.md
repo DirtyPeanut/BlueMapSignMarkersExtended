@@ -1,6 +1,6 @@
-# What's new in BlueMap Sign Markers for Paper
+# What's new in BlueMap Sign Markers Extended
 
-## 0.9 (unreleased)
+## 0.9 beta
 
 This is the first Paper version in this fork. It runs on Paper 26.3 with Java 25 and BlueMap 5.31. See [what changed from the original Fabric mod](README.md#what-the-paper-fork-adds).
 

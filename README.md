@@ -1,4 +1,6 @@
-# BlueMap Sign Markers for Paper
+<img align="right" width="116" height="116" src="docs/images/logo.png" alt="BlueMap Sign Markers Extended">
+
+# BlueMap Sign Markers Extended
 
 Put a sign in Minecraft and it'll show up on BlueMap. You can mark a farm with a carrot, draw a rail line between stations or outline a park. Players can join with the vanilla game.
 
