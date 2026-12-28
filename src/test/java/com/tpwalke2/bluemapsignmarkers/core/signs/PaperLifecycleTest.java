@@ -52,12 +52,17 @@ class PaperLifecycleTest {
         }
         public RenderManager getRenderManager() { throw new UnsupportedOperationException(); }
         Path web;
+        final List<String> styles = new java.util.concurrent.CopyOnWriteArrayList<>();
         final List<String> scripts = new java.util.concurrent.CopyOnWriteArrayList<>();
         public WebApp getWebApp() {
             if (web == null) throw new UnsupportedOperationException();
             return (WebApp) Proxy.newProxyInstance(WebApp.class.getClassLoader(), new Class<?>[]{WebApp.class},
                     (obj, method, args) -> switch (method.getName()) {
                         case "getWebRoot" -> web;
+                        case "registerStyle" -> {
+                            styles.add((String) args[0]);
+                            yield null;
+                        }
                         case "registerScript" -> {
                             scripts.add((String) args[0]);
                             yield null;
@@ -260,6 +265,34 @@ class PaperLifecycleTest {
             assertTrue(SignManager.getAll().stream().allMatch(s -> owner.equals(s.playerId())));
         } finally {
             SignManager.stop();
+        }
+    }
+
+    @Test
+    void signTooltipStylesWithoutIcons(@TempDir Path dir) throws Exception {
+        ConfigProvider.setDataFolder(dir);
+        Files.writeString(dir.resolve("BMSM-Core.json"), """
+                {"itemIcons":false,"markerGroups":[
+                    {"prefix":"[store]","name":"Stores","icon":"assets/store.png","offsetY":37}
+                ]}
+                """);
+        ConfigManager.reload();
+        var api = new Maps();
+        api.web = dir.resolve("web");
+        ItemIcons.configure(dir, dir, "26.3");
+        try {
+            ItemIcons.publish(api);
+            assertEquals(List.of("signmarkers/tooltips.css"), api.styles);
+            var css = Files.readString(api.web.resolve(api.styles.getFirst()));
+            assertTrue(css.contains(":has(.bmsm-detail)"));
+            assertTrue(css.contains("white-space: nowrap"));
+            assertTrue(css.contains("max-width: none"));
+            assertTrue(css.contains("top: calc(-4px - var(--bmsm-anchor))"));
+            assertTrue(css.contains(".bmsm-anchor-16 { --bmsm-anchor: 16px; }"));
+            assertTrue(css.contains(".bmsm-anchor-37 { --bmsm-anchor: 37px; }"));
+            assertTrue(api.scripts.isEmpty());
+        } finally {
+            ItemIcons.stop();
         }
     }
 

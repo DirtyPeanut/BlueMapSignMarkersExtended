@@ -19,10 +19,20 @@ class PaperMarkerTest {
         MarkerMutations.addMarker(factory.createAddPOIAction(1, 2, 3, "world", "A", "<img>", group), markers);
         var pin = assertInstanceOf(POIMarker.class, markers.values().iterator().next());
         assertEquals("&lt;img&gt;", pin.getDetail());
-        MarkerMutations.updateMarker(factory.createUpdatePOIAction(1, 2, 3, "world", "B", "hello", group), markers);
+        assertTrue(pin.getStyleClasses().contains("bmsm-pin"));
+        MarkerMutations.updateMarker(factory.createUpdatePOIAction(1, 2, 3, "world", "B", "Community Farm\nPlease replant", group), markers);
         assertEquals("B", pin.getLabel());
+        assertEquals("Community Farm<br>Please replant", pin.getDetail());
         MarkerMutations.removeMarker(factory.createRemovePOIAction(1, 2, 3, "world", group), markers);
         assertTrue(markers.isEmpty());
+    }
+
+    @Test
+    void itemPinUsesCenteredIconAnchor() {
+        var group = MarkerGroup.DEFAULT_POI_GROUP.withItem("carrot");
+        MarkerMutations.addMarker(factory.createAddPOIAction(1, 2, 3, "world", "A", "A", group), markers);
+        var pin = assertInstanceOf(POIMarker.class, markers.values().iterator().next());
+        assertTrue(pin.getStyleClasses().contains("bmsm-anchor-" + pin.getAnchor().getY()));
     }
 
     @Test

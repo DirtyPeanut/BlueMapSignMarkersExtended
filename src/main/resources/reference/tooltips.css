@@ -1,0 +1,15 @@
+/* BlueMap's default pin is anchored 45px from the top. Item icons are centered. */
+.bmsm-pin { --bmsm-anchor: 45px; }
+.bmsm-pin.bmsm-anchor-16 { --bmsm-anchor: 16px; }
+
+/* BlueMap already translates the box by its height plus the pointer. */
+#map-container .bm-marker-html.bmsm-pin .bm-marker-poi-label {
+    top: calc(-4px - var(--bmsm-anchor));
+}
+
+#map-container .bm-marker-html.bmsm-pin .bm-marker-poi-label,
+#map-container :is(.bm-marker-labelpopup, .bm-marker-popup):has(.bmsm-detail) {
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+}

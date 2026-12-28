@@ -87,6 +87,24 @@ public final class ItemIcons {
     public static synchronized void publish(BlueMapAPI api) {
         cancel();
         if (worker == null) return;
+        // Sign tooltips also need their stylesheet on servers without item icons.
+        try (var css = ItemIcons.class.getResourceAsStream("/reference/tooltips.css")) {
+            if (css == null) throw new IOException("Missing tooltips.css");
+            var app = api.getWebApp();
+            var path = app.getWebRoot().resolve("signmarkers/tooltips.css");
+            Files.createDirectories(path.getParent());
+            var styles = new StringBuilder(new String(css.readAllBytes(), UTF_8));
+            // Custom icons can have any Y anchor. Only emit configured integer offsets.
+            Arrays.stream(ConfigManager.get().getMarkerGroups())
+                    .filter(group -> group.icon() != null && !group.icon().isEmpty())
+                    .mapToInt(group -> group.offsetY()).distinct().sorted()
+                    .forEach(y -> styles.append(".bmsm-pin.bmsm-anchor-").append(y)
+                            .append(" { --bmsm-anchor: ").append(Math.max(0, y)).append("px; }\n"));
+            write(path, styles.toString().getBytes(UTF_8));
+            app.registerStyle("signmarkers/tooltips.css");
+        } catch (Exception ex) {
+            LOG.warn("Could not register sign tooltip styles", ex);
+        }
         if (!ConfigManager.get().itemIcons()) {
             ids = Set.of();
             return;

@@ -59,15 +59,24 @@ final class MarkerMutations {
             markerBuilder.icon(markerGroup.icon(), markerGroup.offsetX(), markerGroup.offsetY());
         }
 
-        if (!markerGroup.cssClasses().isEmpty()) {
-            markerBuilder.styleClasses(markerGroup.cssClasses().toArray(new String[0]));
+        var classes = new java.util.ArrayList<>(markerGroup.cssClasses());
+        classes.add("bmsm-pin");
+        if (markerGroup.icon() != null && !markerGroup.icon().isEmpty()) {
+            classes.add("bmsm-anchor-" + markerGroup.offsetY());
         }
+        markerBuilder.styleClasses(classes.toArray(String[]::new));
 
         LOGGER.debug("Adding marker (id {}) to marker set", identifier.getId());
         var marker = markerBuilder.build();
         marker.setMinDistance(markerGroup.minDistance());
         marker.setMaxDistance(markerGroup.maxDistance());
         markers.put(identifier.getId(), marker);
+    }
+
+    // Geometry popups lack the POI style classes. Mark only the escaped sign content.
+    private static String signDetail(String text) {
+        if (text == null || text.isEmpty()) return "";
+        return "<span class='bmsm-detail'>" + HtmlUtils.toHtmlDetail(text) + "</span>";
     }
 
     static void updateMarker(UpdateMarkerAction updateAction, Map<String, Marker> markers) {
@@ -128,7 +137,7 @@ final class MarkerMutations {
             case "line" -> {
                 var marker = LineMarker.builder()
                         .label(action.getLabel())
-                        .detail(HtmlUtils.toHtmlDetail(action.getDetail()))
+                        .detail(signDetail(action.getDetail()))
                         .line(new Line(points.stream().map(p -> new Vector3d(p.x(), p.y(), p.z())).toList()))
                         .lineWidth(action.getLineWidth())
                         .lineColor(lineColor)
@@ -141,7 +150,7 @@ final class MarkerMutations {
             case "shape" -> {
                 var marker = ShapeMarker.builder()
                         .label(action.getLabel())
-                        .detail(HtmlUtils.toHtmlDetail(action.getDetail()))
+                        .detail(signDetail(action.getDetail()))
                         // Shape height anchors to the tallest member rather than placement order, so the
                         // polygon always clears the terrain/builds of every sign that defines it.
                         .shape(shapeOf(points), maxY(points))
@@ -158,7 +167,7 @@ final class MarkerMutations {
                 var heightRange = resolveExtrudeHeightRange(action.getLabel(), points);
                 var marker = ExtrudeMarker.builder()
                         .label(action.getLabel())
-                        .detail(HtmlUtils.toHtmlDetail(action.getDetail()))
+                        .detail(signDetail(action.getDetail()))
                         .shape(shapeOf(points), heightRange.minY(), heightRange.maxY())
                         .lineWidth(action.getLineWidth())
                         .lineColor(lineColor)
