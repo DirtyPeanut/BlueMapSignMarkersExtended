@@ -24,6 +24,8 @@ The plugin checks signs in loaded chunks at startup and as more chunks load. Exi
 
 ## JourneyMap
 
+Already have players using JourneyMap? [Check the world ID setting](docs/configuration.md#keeping-existing-maps-and-waypoints) before they join with the server plugin installed. Otherwise their map may look empty.
+
 Want the same farm on your in-game map? Server owners can [turn on global waypoints](docs/configuration.md#journeymap). Change the name on the sign and the waypoint changes too. Break the sign and the waypoint disappears. Players who don't use JourneyMap can still use BlueMap.
 
 ## Player-defined layers and icon codes

@@ -242,7 +242,19 @@ icon-reference-url: "https://map.example.org/signmarkers/icons.html"
 
 ## JourneyMap
 
-This is off by default. Install [JourneyMap for Paper](https://hangar.papermc.io/mysticdrew/JourneyMap) alongside BlueMap and restart Paper. Players need the JourneyMap client mod to see waypoints in game.
+Sharing sign pins is off by default. Players need the JourneyMap client mod to see waypoints in game.
+
+### Keeping existing maps and waypoints
+
+If you already run JourneyMap on the server, leave `useWorldId` as it is. On a new world, the default keeps each world's map separate.
+
+**Adding JourneyMap to a server where players already use the client mod?** Their maps and personal waypoints are saved on their computers under the server name. Once the server sends a world ID, JourneyMap looks in a different folder. The old map can look empty even though the files are still there.
+
+To keep using the original folders, install [JourneyMap for Paper](https://hangar.papermc.io/mysticdrew/JourneyMap) alongside BlueMap. Start Paper once to generate the config. Before players join, change `"useWorldId": "true"` to `"useWorldId": "false"` in `journeymap/server/6.0/journeymap.server.global.config` and restart Paper. Global waypoints still work.
+
+If players have already joined with world IDs on, ask them to back up both folders under `.minecraft/journeymap/data/mp/`. Switching back won't merge any waypoints or terrain saved in the newer folder.
+
+### Sharing sign pins
 
 **Everyone with JourneyMap can find these pins in the waypoint manager.** That includes pins on layers that start hidden and places on a password-protected web map. Check your map before you turn this on.
 
