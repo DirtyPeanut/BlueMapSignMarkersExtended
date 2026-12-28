@@ -15,7 +15,8 @@ public final class JourneyMapTask implements Runnable {
     private final Plugin owner;
     private final WaypointSync sync = new WaypointSync();
     private Plugin provider;
-    private WaypointStore store;
+    private JourneyMapAdapter store;
+    private final WaypointVisibility visibility;
     private boolean warned, initialized, active;
     private long revision;
     private Object settings;
@@ -23,6 +24,8 @@ public final class JourneyMapTask implements Runnable {
 
     public JourneyMapTask(Plugin owner) {
         this.owner = owner;
+        visibility = new WaypointVisibility(owner);
+        owner.getServer().getPluginManager().registerEvents(visibility, owner);
     }
 
     @Override
@@ -51,7 +54,8 @@ public final class JourneyMapTask implements Runnable {
             var desired = enabled ? published(api.orElseThrow()) : List.<WaypointStore.Point>of();
             if (enabled && (!SignManager.publicationsSettled() || config != SignManager.activeConfig()
                     || now != SignManager.revision() || api.get() != BlueMapAPI.getInstance().orElse(null))) return;
-            boolean changed = sync.apply(store, desired);
+            boolean changed = sync.apply(store, desired, () -> visibility.online(store));
+            if (!changed && enabled && (!initialized || !active)) visibility.online(store);
             if (changed || !initialized || active != enabled)
                 owner.getLogger().info("JourneyMap sign waypoints: " + (enabled ? desired.size() + " synced" : "disabled"));
             active = enabled;
@@ -87,12 +91,29 @@ public final class JourneyMapTask implements Runnable {
                 if (layer == null || !(layer.getMarkers().get(id) instanceof POIMarker poi)
                         || !poi.getStyleClasses().contains("bmsm-pin")
                         || !Objects.equals(poi.getLabel(), pin.label())) continue;
-                result.add(new WaypointStore.Point(key.parentMap() + ":" + id,
-                        pin.label().isBlank() ? pin.group() : pin.label(), Objects.toString(pin.detail(), ""),
-                        dimension.toString(), key.x(), key.y(), key.z()));
+                result.add(waypoint(pin, id));
                 break;
             }
         }
         return result;
+    }
+
+    static WaypointStore.Point waypoint(SignManager.Pin pin, String id) {
+        var key = pin.key();
+        var label = singleLine(pin.label());
+        var detail = singleLine(pin.detail());
+        // BlueMap's detail normally includes the label and all remaining sign lines.
+        // JourneyMap draws its name and description as two separate single-line fields.
+        if (label.isEmpty()) label = singleLine(pin.group());
+        if (detail.equals(label) || detail.startsWith(label + " ")) {
+            label = detail;
+            detail = "";
+        }
+        return new WaypointStore.Point(key.parentMap() + ":" + id, label, detail,
+                key.parentMap(), key.x(), key.y(), key.z());
+    }
+
+    private static String singleLine(String text) {
+        return Objects.toString(text, "").replaceAll("(?U)\\s+", " ").strip();
     }
 }

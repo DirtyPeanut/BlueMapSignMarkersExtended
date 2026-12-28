@@ -5,8 +5,13 @@ import java.util.LinkedHashMap;
 
 public final class WaypointSync {
     private boolean pendingBroadcast;
+    public interface BeforeBroadcast { void run() throws Exception; }
 
     public boolean apply(WaypointStore store, Collection<WaypointStore.Point> desired) throws Exception {
+        return apply(store, desired, () -> {});
+    }
+
+    public boolean apply(WaypointStore store, Collection<WaypointStore.Point> desired, BeforeBroadcast before) throws Exception {
         var remaining = new LinkedHashMap<String, WaypointStore.Point>();
         for (var point : desired) {
             if (remaining.putIfAbsent(point.key(), point) != null)
@@ -24,6 +29,7 @@ public final class WaypointSync {
             store.create(point);
         }
         if (!pendingBroadcast) return false;
+        before.run();
         store.broadcast();
         pendingBroadcast = false;
         return true;

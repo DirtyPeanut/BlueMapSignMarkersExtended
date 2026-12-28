@@ -244,16 +244,21 @@ icon-reference-url: "https://map.example.org/signmarkers/icons.html"
 
 This is off by default. Install [JourneyMap for Paper](https://hangar.papermc.io/mysticdrew/JourneyMap) alongside BlueMap and restart Paper. Players need the JourneyMap client mod to see waypoints in game.
 
-**Everyone with JourneyMap can see these pins.** That includes pins on layers that start hidden and places on a password-protected web map. Check your map before you turn this on.
+**Everyone with JourneyMap can find these pins in the waypoint manager.** That includes pins on layers that start hidden and places on a password-protected web map. Check your map before you turn this on.
 
 Add this to `plugins/BlueMapSignMarkers/config.yml`, or change the existing setting.
 
 ```yaml
 journey-map:
   enabled: true
+  visible-by-default: false
 ```
 
-Run `/bluemap reload`. Try renaming the farm sign. The waypoint should show the new name within a few seconds. It uses the sign's block coordinates and text. Item icons stay on BlueMap.
+Run `/bluemap reload`. In JourneyMap's waypoint manager, open **Global** and turn on the farm. Rename the sign and the waypoint should show the new name within a few seconds. Lines of sign text join with spaces in the waypoint name. Item icons stay on BlueMap.
+
+The plugin leaves the Global group alone. Each new pin starts hidden for each player. Set `visible-by-default: true` to start new pins visible instead. Players can turn individual pins on or off. Renaming a pin, reconnecting or restarting the server keeps those choices.
+
+The first time you install this fix, it applies the default once to existing synced pins too. Back up `waypoint-visibility/` with the plugin's data. It tracks which waypoint IDs each player has already received. JourneyMap stores the player's actual choices.
 
 Only pins this plugin publishes on at least one BlueMap map get a waypoint. A sign on two maps still gets one. Routes, areas and volumes stay on BlueMap. Signs outside every map's render mask are skipped.
 

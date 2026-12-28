@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * JourneyMap Paper 6.0.12. Resolve the optional plugin's own classes before doing any writes.
@@ -27,6 +28,7 @@ public final class JourneyMapAdapter implements WaypointStore {
     private final Method getName, getDescription, getDimension, getX, getY, getZ;
     private final Method setName, setDescription, setDimension, setDimensions, setPos, setPersistent;
     private final Method getInstance, getHandler, broadcastGlobalScope;
+    private final Method getPlayerData, getPlayer, disableWaypoint, setDirty, sendGlobalScope;
 
     public JourneyMapAdapter(Plugin journeyMap) throws Exception {
         plugin = journeyMap;
@@ -68,6 +70,13 @@ public final class JourneyMapAdapter implements WaypointStore {
         getInstance = jm.getMethod("getInstance");
         getHandler = jm.getMethod("getServerWaypointHandler");
         broadcastGlobalScope = getHandler.getReturnType().getMethod("broadcastGlobalScope");
+        var playerData = loader.loadClass("journeymap.common.nbt.PlayerData");
+        getPlayerData = playerData.getMethod("getPlayerData");
+        getPlayer = playerData.getMethod("getPlayer", UUID.class);
+        disableWaypoint = getPlayer.getReturnType().getMethod("addDisabledGlobalWaypointId", String.class);
+        setDirty = playerData.getMethod("setDirty");
+        sendGlobalScope = getHandler.getReturnType().getMethod("sendGlobalScopeToPlayer",
+                loader.loadClass("net.minecraft.server.level.ServerPlayer"));
     }
 
     private void requireEnabled() {
@@ -155,6 +164,31 @@ public final class JourneyMapAdapter implements WaypointStore {
         delete.invoke(api, guid);
         if (find.invoke(api, guid) != null)
             throw new IllegalStateException("JourneyMap declined a global waypoint removal");
+    }
+
+    /** Apply initial visibility to new sign IDs only. Future changes belong to the player. */
+    public void hideForPlayer(UUID playerId, Collection<String> guids) throws Exception {
+        requireEnabled();
+        if (guids.isEmpty()) return;
+        for (var guid : guids) {
+            var waypoint = find.invoke(api, guid);
+            if (signKey(waypoint) == null || !guid.equals(getGuid.invoke(waypoint))) {
+                throw new IllegalStateException("Refusing to hide an unrelated JourneyMap waypoint");
+            }
+        }
+
+        // Match JourneyMap's visibility packet handler. The global waypoint itself
+        // must stay enabled or it disappears from the player's list entirely.
+        var data = getPlayerData.invoke(null);
+        var preferences = getPlayer.invoke(data, playerId);
+        for (var guid : guids) disableWaypoint.invoke(preferences, guid);
+        setDirty.invoke(data);
+
+        var player = plugin.getServer().getPlayer(playerId);
+        if (player != null) {
+            var handle = player.getClass().getMethod("getHandle").invoke(player);
+            sendGlobalScope.invoke(getHandler.invoke(getInstance.invoke(null)), handle);
+        }
     }
 
     @Override

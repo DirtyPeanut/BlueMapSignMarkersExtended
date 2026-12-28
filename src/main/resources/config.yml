@@ -1,3 +1,5 @@
 # Share published sign pins with every JourneyMap client on this server.
 journey-map:
   enabled: false
+  # Apply once per player and waypoint. Never change the Global group.
+  visible-by-default: false

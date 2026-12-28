@@ -4,6 +4,8 @@
 
 You can now [share sign pins as JourneyMap global waypoints](docs/configuration.md#journeymap). It's off by default. Edit the sign to rename the waypoint or break it to remove it.
 
+The updated 0.9.1 build joins multiline sign names with spaces. Synced waypoints start hidden individually. Players can turn them on under **Global** and keep their choices after a restart. If you installed the first 0.9.1 beta, replace the JAR and restart Paper.
+
 ## 0.9 beta
 
 This is the first Paper version in this fork. It runs on Paper 26.3 with Java 25 and BlueMap 5.31. See [what changed from the original Fabric mod](README.md#what-the-paper-fork-adds).
