@@ -41,8 +41,14 @@ public class ConfigProvider {
 
     private ConfigProvider() {}
 
+    private static Path configPath;
+
+    public static void setDataFolder(Path folder) {
+        configPath = folder.resolve("BMSM-Core.json");
+    }
+
     private static Path getConfigPath() {
-        return Path.of("config", Constants.MOD_ID, "BMSM-Core.json");
+        return Objects.requireNonNull(configPath);
     }
 
     public static void saveConfig(BMSMConfigV2 config) {

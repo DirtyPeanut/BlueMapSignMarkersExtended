@@ -1,16 +1,44 @@
-BlueMap Sign Markers
-====================
+# BlueMap Sign Markers for Paper
 
-# Overview
-Fabric plugin for BlueMap that displays markers based on in-game signs
+This standalone server plugin turns signs and hanging signs into BlueMap pins,
+routes, polygons and volumes. It ports [Tom Walker's Fabric mod](https://github.com/tpwalke2/BlueMapSignMarkers)
+at 07f045c under the [MIT license](LICENSE).
 
-# Installation
-Place in your `mods` folder along with BlueMap.
+## Installation
 
-Requires Minecraft 26.4, Java 25, Fabric Loader 0.20.1 or newer, Fabric API for 26.4
-(built against 0.169.3+26.4), and BlueMap 5.31 or newer.
+Use Java 25, Paper 26.3 (built against 26.3.build.278-stable) and BlueMap
+5.31 for Paper. Copy the plugin JAR from `build/libs` into `plugins/` alongside
+BlueMap. Leave the sources JAR out. Restart Paper. No client mod is required.
 
-Server-side only.
+The plugin discovers matching signs in loaded chunks on startup and as chunks
+load. Check prefixes before exposing a public map. Any player who can edit a
+sign can publish a matching marker. Use your server's protection plugin for
+edit restrictions. Matching labels within a group and world are shared across players.
+
+Configuration lives in `plugins/BlueMapSignMarkers/BMSM-Core.json`. Use
+`/bluemap reload` after edits. The private `signs/` folder holds region files
+with raw text from both sides, dyes and editor IDs. Back up the entire plugin
+folder with your worlds. To migrate from Fabric, stop both servers and copy
+the config and the contents of the old world's marker storage directory into
+the corresponding locations. Dimension keys must match. For a legacy single
+file, put `signs.json` beside the config **only on a fresh installation**.
+The importer takes precedence over region files and renames the source after verification.
+
+## Build and verify
+
+Run `./gradlew clean build` or `gradlew.bat clean build` with JDK 25.
+The tests exercise the parser, persistence and rendering, including a simulated
+BlueMap lifecycle. For an in-game check, try both sides of a hanging sign,
+then test a cancelled edit, a dye change, support removal, chunk unload,
+`/bluemap reload` and restart. Check that a world with multiple maps
+respects each map's render mask.
+
+Paper applies edits after event handlers return. The plugin reads the final
+block on the next tick and periodically checks tracked positions in loaded
+chunks for indirect changes. It never requests a chunk load. Existing signs
+discovered without a saved placement time use discovery order.
+For edits made entirely outside player events, a newly matching untracked sign
+may need a chunk reload or player edit.
 
 # Usage
 Place a sign or hanging sign with the following text on either the front or back:
@@ -24,11 +52,11 @@ be removed from the map when the sign is broken.
 Note that the prefixes can be configured in the configuration file.
 
 # Configuration
-The mod will create a `BMSM-Core.json` file in the `config/bluemapsignmarkers` folder. This file contains the following
+The plugin will create a `BMSM-Core.json` file in the `plugins/BlueMapSignMarkers` folder. This file contains the following
 options:
 - `markerGroups` - a list of marker groups (described in detail below); default is a list with a single marker group
 configured for the `[poi]` prefix.
-- `shutdownAwaitSeconds` - how long (in seconds) the mod waits for in-flight BlueMap marker updates to finish when
+- `shutdownAwaitSeconds` - how long (in seconds) the plugin waits for in-flight BlueMap marker updates to finish when
 BlueMap disables (or the server stops), before forcing them to stop; optional; default is `5`; must be a positive
 number, otherwise it falls back to the default with a warning.
 
@@ -62,7 +90,7 @@ configuration contains the following options:
 
 Setting a field on a group type it doesn't apply to (e.g. `icon` on a `LINE`/`SHAPE`/`EXTRUDE` group, `fillColor` on a
 `POI`/`LINE` group, `depthTest` on a `POI` group, `allowPlayerColors` on a `POI` group, or `cssClasses` on a
-`LINE`/`SHAPE`/`EXTRUDE` group) is not an error; the mod logs a warning and ignores the field.
+`LINE`/`SHAPE`/`EXTRUDE` group) is not an error; the plugin logs a warning and ignores the field.
 
 ## Examples
 
@@ -126,7 +154,7 @@ where the prefix is a regex match for villages (e.g. `[Village]` or `[VILLAGE]`)
   automatically on `/bluemap reload` - no manual fix needed going forward.
 - **Markers are hidden on maps whose `render-mask` excludes them.** A sign's marker only shows up on a given
   BlueMap map if the sign's position is inside that map's own `render-mask` (configured in
-  `config/bluemap/maps/<id>.conf`) - e.g. a nether-roof map with `min-y: 127` won't show markers for signs placed
+  `plugins/BlueMap/maps/<id>.conf`) - e.g. a nether-roof map with `min-y: 127` won't show markers for signs placed
   below y=127. A map with no `render-mask` is unaffected. **After upgrading to a version with this fix, run
   `/bluemap reload` once** to sweep away any markers that were already showing on a map outside its render bounds -
   a plain server restart alone does not trigger this sweep.

@@ -1,0 +1,6 @@
+name: BlueMapSignMarkers
+main: com.tpwalke2.bluemapsignmarkers.BlueMapSignMarkersPlugin
+version: '${version}'
+api-version: '${api}'
+depend: [BlueMap]
+description: Create BlueMap markers from signs and hanging signs.

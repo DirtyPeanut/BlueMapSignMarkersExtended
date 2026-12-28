@@ -52,8 +52,18 @@ public class SignManager implements IResetHandler {
         return getInstance().getAllSigns();
     }
 
+    public static void start() {
+        getInstance();
+    }
+
+    public static SignEntry find(SignEntryKey key) {
+        return getInstance().signCache.get(key);
+    }
+
     public static void stop() {
-        getInstance().shutdown();
+        var current = instance;
+        if (current != null) current.shutdown();
+        instance = null;
     }
 
     public static List<SignEntryKey> getKeysInChunk(String parentMap, int chunkX, int chunkZ) {
@@ -136,6 +146,10 @@ public class SignManager implements IResetHandler {
                         signEntry.backRawLines(),
                         signEntry.frontDye(),
                         signEntry.backDye());
+
+        // Reconciliation must retain unchanged raw text even while a group is disabled.
+        // A later BlueMap reload may bring that group back without any sign edit.
+        if (mergedEntry.equals(existing)) return;
 
         if (newRep == null) {
             if (existing != null) {
@@ -228,7 +242,6 @@ public class SignManager implements IResetHandler {
             var oldPrefixGroupMap = runtimeConfig.prefixGroupMap();
 
             ConfigManager.reload();
-            SignHelper.reloadParser();
             newConfig = buildRuntimeConfig();
             runtimeConfig = newConfig;
             blueMapAPIConnector.clearMarkerSetsCache();

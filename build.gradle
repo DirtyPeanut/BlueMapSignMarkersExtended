@@ -1,113 +1,29 @@
-plugins {
-	id 'net.fabricmc.fabric-loom' version "${fabric_loom_version}"
-	id 'maven-publish'
-	id "com.modrinth.minotaur" version "2.9.0"
-}
+plugins { id 'java' }
 
-base {
-	archivesName = project.archives_base_name
-}
-
-repositories {
-	// Add repositories to retrieve artifacts from in here.
-	// You should only use this when depending on other mods because
-	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
-	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
-	// for more information about repositories.
-	maven { url = 'https://jitpack.io' }
-	maven { url = 'https://repo.bluecolored.de/releases' }
-}
-
-loom {
-	mods {
-		"bluemapsignmarkers" {
-			sourceSet sourceSets.main
-		}
-	}
-}
-
-dependencies {
-	// To change the versions see the gradle.properties file
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-
-	// Fabric API. Only the lifecycle-events module is used (see BlueMapSignMarkersMod).
-	implementation fabricApi.module("fabric-lifecycle-events-v1", project.fabric_api_version)
-
-	// BlueMap's own Fabric entrypoint (de.bluecolored.bluemap.fabric.FabricMod) uses these two modules
-	// (CommandRegistrationCallback, PacketSender/ServerPlayConnectionEvents) but isn't a Gradle dependency of this
-	// project - it's dropped directly into run/mods for runServer. Declare them runtimeOnly purely so the dev
-	// server has them on the classpath; this project's own code doesn't use them.
-	runtimeOnly fabricApi.module("fabric-command-api-v2", project.fabric_api_version)
-	runtimeOnly fabricApi.module("fabric-networking-api-v1", project.fabric_api_version)
-
-	compileOnly "de.bluecolored:bluemap-api:${project.blue_map_api_version}"
-
-	testImplementation platform("org.junit:junit-bom:5.11.4")
-	testImplementation "org.junit.jupiter:junit-jupiter"
-	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
-}
-
-test {
-	useJUnitPlatform()
-}
-
-processResources {
-	inputs.property "version", project.mod_version
-
-	filesMatching("fabric.mod.json") {
-		expand(["mod_id": project.mod_id,
-				"mod_name": project.mod_name,
-				"mod_description": project.mod_description,
-				"version": project.mod_version,
-				"fabric_loader_version": project.loader_version,
-				"minecraft_version": project.minecraft_version,
-				"java_version": project.java_version,
-				"blue_map_version": project.blue_map_version,
-				"blue_map_api_version": project.blue_map_api_version])
-	}
-}
-
-tasks.withType(JavaCompile).configureEach {
-	it.options.release = project.java_version.toInteger()
-}
-
+version = project.mod_version
 java {
-	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
-	// if it is present.
-	// If you remove this line, sources will not be generated.
-	withSourcesJar()
-
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+    toolchain.languageVersion = JavaLanguageVersion.of(project.java_version.toInteger())
+    withSourcesJar()
 }
-
-jar {
-	from("LICENSE") {
-		rename { "${it}_${project.base.archivesName.get()}"}
-	}
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.bluecolored.de/releases'; content { includeGroup 'de.bluecolored' } }
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
 }
-
-modrinth {
-	token = System.getenv("MODRINTH_TOKEN")
-	projectId = "i5ZtmNIW"
-	if (project.hasProperty('isRelease')) {
-		version = version = "${project.mod_version}.${project.findProperty('buildNumber')}"
-		versionType = "release"
-		changelog.set("Releasenotes and Changelog:\\nhttps://github.com/tpwalke2/BlueMapSignMarkers/releases/tag/v${project.mod_version}")
-	} else if (project.hasProperty('isBeta')) {
-		version = "${project.mod_version}.${project.findProperty('buildNumber')}-beta"
-		versionType = "beta"
-	} else {
-		version = "${project.mod_version}.${project.findProperty('buildNumber')}-alpha"
-		versionType = "alpha"
-	}
-	uploadFile = jar
-	gameVersions.addAll("${project.minecraft_version}")
-	loaders.add("fabric")
-	dependencies {
-		required.project("P7dR8mSH") // Fabric API
-		required.project("swbUV1cr") // BlueMap
-	}
-	syncBodyFrom = rootProject.file("README.md").text
+configurations.testImplementation.extendsFrom(configurations.compileOnly)
+dependencies {
+    compileOnly "io.papermc.paper:paper-api:${paper_version}"
+    compileOnly "de.bluecolored:bluemap-api:${blue_map_api_version}"
+    testImplementation platform("org.junit:junit-bom:5.11.4")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+    testImplementation "org.apache.logging.log4j:log4j-core:2.26.0"
+    testRuntimeOnly "org.apache.logging.log4j:log4j-slf4j2-impl:2.26.0"
 }
+test { useJUnitPlatform() }
+processResources {
+    def props = [version: project.version, api: project.minecraft_version]
+    inputs.properties(props)
+    filesMatching('plugin.yml') { expand(props) }
+}
+jar { from('LICENSE') }

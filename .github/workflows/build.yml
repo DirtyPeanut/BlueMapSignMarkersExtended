@@ -11,10 +11,12 @@ on:
   push:
     branches:
       - main
+      - paper
       - 'releases/**'
   pull_request:
     branches:
       - main
+      - paper
       - 'releases/**'
 
 jobs:

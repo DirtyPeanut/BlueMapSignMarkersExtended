@@ -36,7 +36,16 @@ public class BlueMapAPIConnector {
     private static final Logger LOGGER = LoggerFactory.getLogger(Constants.MOD_ID);
     // Fixed on Fabric - BlueMap's own per-map config directory, read for each real map's render-mask
     // (see RenderMaskEvaluator). No BlueMap API accessor exposes this path or a bounds check directly.
-    private static final Path MAPS_CONFIG_DIR = Path.of("config", "bluemap", "maps");
+    private static Path mapsConfigDir;
+    private static final Map<String, String> worldNames = new ConcurrentHashMap<>();
+
+    public static void setMapsConfigDir(Path path) {
+        mapsConfigDir = path;
+    }
+
+    public static void registerWorld(String dimension, String name) {
+        worldNames.put(dimension, name);
+    }
     // volatile: resetQueue()/onEnable() always replace these fields with a brand-new object rather than
     // mutating the existing one, so all correctness requires is that a reader sees the latest *reference* —
     // that's what volatile guarantees. It says nothing about the referenced objects themselves, which are
@@ -80,7 +89,7 @@ public class BlueMapAPIConnector {
 
     // Also retires markerActionQueue (awaiting up to its configured shutdownAwaitSeconds) rather than just
     // unregistering the BlueMap listeners - previously this left the queue's fixed thread pool alive and
-    // any in-flight marker action unawaited on server stop, so BlueMapSignMarkersMod.onServerStopping's
+    // any in-flight marker action unawaited on server stop, so the plugin's
     // configured shutdown timeout had no effect at all. Mirrors onDisable()'s own shutdown() call, but
     // this path runs on server stop regardless of whether BlueMap ever fired onDisable first.
     public void shutdown() {
@@ -267,7 +276,7 @@ public class BlueMapAPIConnector {
     }
 
     private RenderMaskEvaluator.RenderMask getRenderMask(String mapId) {
-        return renderMaskCache.computeIfAbsent(mapId, id -> RenderMaskEvaluator.load(id, MAPS_CONFIG_DIR));
+        return renderMaskCache.computeIfAbsent(mapId, id -> RenderMaskEvaluator.load(id, mapsConfigDir));
     }
 
     private void logProcessingMessage(MarkerAction action) {
@@ -425,7 +434,7 @@ public class BlueMapAPIConnector {
             return Optional.empty();
         }
 
-        var world = apiInstance.get().getWorld(mapId);
+        var world = apiInstance.get().getWorld(worldNames.getOrDefault(mapId, mapId));
 
         if (world.isEmpty()) {
             LOGGER.warn(WORLD_NOT_FOUND, mapId);
