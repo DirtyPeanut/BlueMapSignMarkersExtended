@@ -38,10 +38,10 @@ public final class ItemIcons {
     }
 
     public static boolean ready() { return !ids.isEmpty(); }
-    private static String siteName = "BlueMap Sign Markers";
+    private static volatile String siteName = "BlueMap Sign Markers";
 
     public static void setSiteName(String name) {
-        if (name != null && !name.isBlank()) siteName = name.strip()
+        siteName = name == null || name.isBlank() ? "BlueMap Sign Markers" : name.strip()
                 .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
@@ -114,6 +114,11 @@ public final class ItemIcons {
         var web = app.getWebRoot();
         boolean showButton = ConfigManager.get().showIconButton();
         var source = cache;
+        if (source != null) {
+            var file = source.folder().resolve("config.yml").toFile();
+            setSiteName(file.isFile() ? org.bukkit.configuration.file.YamlConfiguration
+                    .loadConfiguration(file).getString("reference-site-name") : null);
+        }
         pending = worker.submit(() -> {
             try {
                 var file = source.prepare();

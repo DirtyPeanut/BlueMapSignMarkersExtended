@@ -373,14 +373,7 @@ public class BlueMapAPIConnector {
                             + "replay of marker state");
                 }
 
-                // Reload config before resetQueue() rather than after: resetQueue() reads
-                // ConfigManager.get().getShutdownAwaitSeconds() to build the new queue, and fireReset()
-                // (below) is what would otherwise reload config via SignManager.reloadConfig() - too
-                // late, since the queue's shutdownAwaitSeconds is fixed at construction. Without this,
-                // editing that setting and running /bluemap reload had no effect until a later
-                // disable/re-enable cycle. fireReset() still runs its own ConfigManager.reload() right
-                // after (harmless - just re-reads the same just-reloaded file) since it also needs to
-                // rebuild SignManager's parser/prefix map from the reloaded config.
+                // Read once. Queue, parser, permissions and display must use the same settings.
                 ConfigManager.reload();
                 resetQueue();
 

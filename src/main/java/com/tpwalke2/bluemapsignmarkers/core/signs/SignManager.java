@@ -3,6 +3,7 @@ package com.tpwalke2.bluemapsignmarkers.core.signs;
 import com.tpwalke2.bluemapsignmarkers.Constants;
 import com.tpwalke2.bluemapsignmarkers.common.SafeCall;
 import com.tpwalke2.bluemapsignmarkers.config.ConfigManager;
+import com.tpwalke2.bluemapsignmarkers.config.models.BMSMConfigV2;
 import com.tpwalke2.bluemapsignmarkers.core.bluemap.BlueMapAPIConnector;
 import com.tpwalke2.bluemapsignmarkers.core.bluemap.IResetHandler;
 import com.tpwalke2.bluemapsignmarkers.core.bluemap.actions.ActionFactory;
@@ -99,13 +100,41 @@ public class SignManager implements IResetHandler {
     }
 
     private record RuntimeConfig(
-            Map<String, MarkerGroup> prefixGroupMap, ActionFactory actionFactory, SignLinesParser parser) {
+            Map<String, MarkerGroup> prefixGroupMap, ActionFactory actionFactory, SignLinesParser parser, BMSMConfigV2 settings) {
     }
 
     private final BlueMapAPIConnector blueMapAPIConnector;
     private final ConcurrentMap<SignEntryKey, SignEntry> signCache = new ConcurrentHashMap<>();
     private final SignChunkIndex chunkIndex = new SignChunkIndex();
     private volatile RuntimeConfig runtimeConfig;
+    private MarkerRules rules = new MarkerRules();
+
+    public static BMSMConfigV2 activeConfig() { return getInstance().runtimeConfig.settings(); }
+
+    public static String authorize(SignEntry candidate, String actor, java.util.function.Predicate<String> allowed) {
+        return getInstance().reserve(candidate, actor, allowed);
+    }
+
+    private synchronized String reserve(SignEntry candidate, String actor, java.util.function.Predicate<String> allowed) {
+        var config = runtimeConfig;
+        var parser = config.parser();
+        var front = parser.parse(candidate.frontRawLines());
+        var back = parser.parse(candidate.backRawLines());
+        if (front.prefix() != null && back.prefix() != null && !front.prefix().equals(back.prefix()))
+            return "Use the same marker tag on both sides or put the second marker on a different sign.";
+        if ((front.prefix() != null || back.prefix() != null)
+                && (parser.reserved(candidate.frontRawLines()) || parser.reserved(candidate.backRawLines())))
+            return "Keep reserved tags and map markers on separate signs.";
+        var proposed = reparseFromRawLines(candidate, parser);
+        return rules.reserve(candidate.key(), actor, MarkerRules.slot(proposed, config.prefixGroupMap()), allowed, config.settings());
+    }
+
+    public static void releaseReservation(SignEntryKey key) {
+        var current = getInstance();
+        synchronized (current) {
+            current.rules.put(key, MarkerRules.slot(current.signCache.get(key), current.runtimeConfig.prefixGroupMap()));
+        }
+    }
 
     private SignManager() {
         runtimeConfig = buildRuntimeConfig();
@@ -119,7 +148,7 @@ public class SignManager implements IResetHandler {
         return new RuntimeConfig(
                 buildPrefixGroupMap(groups),
                 new ActionFactory(new MarkerSetIdentifierCollection()),
-                new SignLinesParser(Arrays.asList(groups), config.dynamicCategories(), config.itemIcons(), config.reservedCategories()));
+                new SignLinesParser(Arrays.asList(groups), config.dynamicCategories(), config.itemIcons(), config.reservedCategories()), config);
     }
 
     private static Map<String, MarkerGroup> buildPrefixGroupMap(MarkerGroup[] groups) {
@@ -167,6 +196,7 @@ public class SignManager implements IResetHandler {
 
         // Reconciliation must retain unchanged raw text even while a group is disabled.
         // A later BlueMap reload may bring that group back without any sign edit.
+        rules.put(key, MarkerRules.slot(mergedEntry, prefixGroupMap));
         if (mergedEntry.equals(existing)) return;
 
         if (newRep == null) {
@@ -186,6 +216,7 @@ public class SignManager implements IResetHandler {
     }
 
     private synchronized void removeByKey(SignEntryKey key) {
+        rules.put(key, null);
         var removed = signCache.remove(key);
         if (removed != null) changes.incrementAndGet();
 
@@ -241,7 +272,6 @@ public class SignManager implements IResetHandler {
         synchronized (this) {
             var oldPrefixGroupMap = runtimeConfig.prefixGroupMap();
 
-            ConfigManager.reload();
             newConfig = buildRuntimeConfig();
             runtimeConfig = newConfig;
             blueMapAPIConnector.clearMarkerSetsCache();
@@ -257,6 +287,7 @@ public class SignManager implements IResetHandler {
             // gives no ordering guarantee between them, BlueMap could apply them out of order and leave
             // the line absent. Finishing every reparse first means every dispatch in phase 2 sees the
             // final, fully-reparsed membership set.
+            rules = new MarkerRules();
             oldReps = new HashMap<>();
             for (SignEntry entry : allSigns) {
                 oldReps.put(entry.key(), SignTransitionResolver.computeRepresentation(entry, oldPrefixGroupMap));
@@ -267,6 +298,7 @@ public class SignManager implements IResetHandler {
                 // see agent-context/plans/stale-prefix-orphaned-signs-fix.md. Entries with no raw text
                 // (migrated pre-V5) fall back to today's behavior: diff the cached parse as-is.
                 var reparsed = safeReparseFromRawLines(entry, newConfig.parser());
+                rules.put(entry.key(), MarkerRules.slot(reparsed, newConfig.prefixGroupMap()));
                 if (reparsed != entry) {
                     signCache.put(reparsed.key(), reparsed);
                 }

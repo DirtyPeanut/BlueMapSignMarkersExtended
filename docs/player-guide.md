@@ -79,6 +79,14 @@ For a park or mine, walk around the edge and place a sign at each corner. The ma
 
 **Want a different color?** Right-click one of the signs with dye. If you dye several signs, the map uses the color of the one you placed first. Dye it black to clear its color.
 
+## Why won’t it let me add a pin?
+
+Your server might let you add a pin to an existing layer without letting you start a new one. Look under **Menu > Markers** and use a name you see there.
+
+If you hit your sign limit, you can still edit a sign you already have. Remove a tag you don’t need to free up a spot. Each turn in a rail line uses one sign. If you hit the point limit on that line, you can start another line with a different name.
+
+Use one marker tag per sign. If you want a farm pin and a rail stop at the same spot, put them on separate signs.
+
 ## How do I change or remove it?
 
 Edit your sign to rename the pin or change the icon. To take it off the map, remove the tag or break the sign. If it's still there, check the other side.

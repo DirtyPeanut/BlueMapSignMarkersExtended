@@ -25,6 +25,22 @@ public final class SignDisplay implements Listener {
     private record Region(UUID world, int x, int z) {}
     private final Map<Region, Set<SignEntryKey>> index = new HashMap<>();
     private boolean ready;
+    private boolean closed;
+
+    public void close() {
+        closed = true;
+        HandlerList.unregisterAll(this);
+        index.forEach((region, keys) -> {
+            var world = Bukkit.getWorld(region.world());
+            if (world == null || !world.isChunkLoaded(region.x(), region.z())) return;
+            for (var key : keys) {
+                if (!(world.getBlockAt(key.x(), key.y(), key.z()).getState() instanceof Sign sign)) continue;
+                for (var viewer : sign.getChunk().getPlayersSeeingChunk())
+                    if (!viewer.equals(sign.getAllowedEditor())) viewer.sendBlockUpdate(sign.getLocation(), sign);
+            }
+        });
+        index.clear();
+    }
 
     public SignDisplay(Plugin plugin, BMSMConfigV2 config) {
         this.plugin = plugin;
@@ -115,7 +131,7 @@ public final class SignDisplay implements Listener {
     }
 
     private void show(Location location, Player target) {
-        if (!location.isWorldLoaded() || !location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4))
+        if (closed || !location.isWorldLoaded() || !location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4))
             return;
         if (!(location.getBlock().getState() instanceof Sign snapshot)) return;
         if (!render(snapshot, SignManager::preview, this::external, config.centerVisibleText(), ItemIcons::contains)) return;

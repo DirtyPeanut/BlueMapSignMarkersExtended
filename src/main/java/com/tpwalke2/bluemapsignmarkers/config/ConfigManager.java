@@ -41,8 +41,17 @@ public class ConfigManager {
         return coreConfig;
     }
 
+    /** A bad first load must not replace configured permissions/limits with unlimited defaults. */
+    public static synchronized void start() {
+        var initial = ConfigProvider.loadConfig();
+        if (initial == null) throw new IllegalStateException("Fix BMSM-Core.json before enabling sign markers");
+        coreConfig = initial;
+    }
+
     public static synchronized void reload() {
-        coreConfig = loadCoreConfig(ConfigProvider.loadConfig());
+        var next = ConfigProvider.loadConfig();
+        if (next != null || coreConfig == null) coreConfig = loadCoreConfig(next);
+        else LOGGER.warn("Keeping the last working configuration");
     }
 
     // Visible for testing: lets tests (re)load from a temp-directory path instead of the hardcoded config path,

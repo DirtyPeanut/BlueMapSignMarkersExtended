@@ -12,7 +12,7 @@ By default, signs hide marker tags and icon codes in game. Players see the full 
 
 ## Installation
 
-You'll need **Paper 26.3**, **BlueMap 5.31 for Paper** and **Java 25**. This version was built against Paper 26.3.build.278-stable.
+You'll need **Paper 26.3 or 26.4.1**, **BlueMap 5.31 for Paper** and **Java 25**. We build with Paper 26.3 build 278. We also tested the same plugin on Paper 26.4.1 beta build 93 with BlueMap 5.31 and Java 25.
 
 1. Put `BlueMapSignMarkers-Paper-0.9.jar` in your server's `plugins/` folder alongside BlueMap. If you're [building it yourself](#build-and-verify), use the JAR in `build/libs/` and leave out the sources JAR.
 2. Restart Paper.
@@ -53,6 +53,12 @@ The first player to use `[Pin:Farm]` creates the **Farm** layer. Other players c
 BlueMap lists player-created layers alphabetically starting at priority 100. You can [change the order](docs/configuration.md#layer-order) without changing the signs.
 
 See the [player guide](docs/player-guide.md) for routes and boundaries. The [configuration reference](docs/configuration.md) shows how to keep fixed groups and reserve names for other plugins.
+
+## Who can put a sign on the map?
+
+Everyone can use the tags you enable. You can let players add pins to Farm without letting them start new categories. You can also limit how many signs each player gets. All four limits start at zero, which means unlimited.
+
+See [permissions](docs/configuration.md#permissions) and [what counts toward each limit](docs/configuration.md#limits). Run `/bluemap reload` after changing the settings. Existing signs stay in place.
 
 ## Automatic icon generation
 

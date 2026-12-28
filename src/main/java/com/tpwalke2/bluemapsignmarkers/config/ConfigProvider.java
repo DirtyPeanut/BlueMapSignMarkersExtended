@@ -76,7 +76,16 @@ public class ConfigProvider {
         // leaves a truncated config file sitting at path.
         var tempFile = path.resolveSibling(path.getFileName() + ".tmp");
         try (var writer = new OutputStreamWriter(Files.newOutputStream(tempFile), StandardCharsets.UTF_8)) {
-            GSON.toJson(config, writer);
+            var json = GSON.toJsonTree(config).getAsJsonObject();
+            // Don't generate settings that our own loader flags as irrelevant to the default pin.
+            var groups = config.getMarkerGroups();
+            for (int i = 0; i < groups.length; i++) {
+                if (!MarkerGroup.DEFAULT_POI_GROUP.equals(groups[i])) continue;
+                var poi = json.getAsJsonArray("markerGroups").get(i).getAsJsonObject();
+                for (var key : List.of("lineWidth", "lineColor", "fillColor", "depthTest", "allowPlayerColors"))
+                    poi.remove(key);
+            }
+            GSON.toJson(json, writer);
         } catch (Exception e) {
             LOGGER.error("Failed to save config", e);
             FileUtils.deleteQuietly(tempFile);
@@ -152,7 +161,11 @@ public class ConfigProvider {
             return new BMSMConfigV2(markerGroups, resolveShutdownAwaitSeconds(result.getShutdownAwaitSeconds()),
                     result.dynamicCategories(), result.itemIcons(), result.showIconButton(), result.reservedCategories(),
                     dynamicSorting(result.dynamicCategorySorting()), alphabetical(result.sortDynamicCategoriesAlphabetically()),
-                    result.hideMarkerMetadata(), result.centerVisibleText(), result.displayOnlyTags());
+                    result.hideMarkerMetadata(), result.centerVisibleText(), result.displayOnlyTags())
+                    .withLimits(limit(result.maxMarkersPerPlayer(), "maxMarkersPerPlayer"),
+                            limit(result.maxDynamicCategories(), "maxDynamicCategories"),
+                            limit(result.maxDynamicCategoriesPerPlayer(), "maxDynamicCategoriesPerPlayer"),
+                            limit(result.maxPointsPerShape(), "maxPointsPerShape"));
 
         } catch (Exception e) {
             LOGGER.error("Failed to load config:", e);
@@ -186,6 +199,17 @@ public class ConfigProvider {
         }
 
         return value;
+    }
+
+    private static int limit(JsonElement value, String name) {
+        if (value == null) return 0;
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
+            try {
+                int n = value.getAsBigDecimal().intValueExact();
+                if (n >= 0) return n;
+            } catch (ArithmeticException | NumberFormatException ignored) {}
+        }
+        throw new IllegalArgumentException(name + " must be a nonnegative whole number");
     }
 
     private static int dynamicSorting(JsonElement value) {

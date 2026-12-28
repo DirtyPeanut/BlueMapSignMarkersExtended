@@ -7,6 +7,8 @@ Look in `plugins/BlueMapSignMarkers/` after you start Paper for the first time.
 | What do you want to do? | Where to start |
 | --- | --- |
 | Let players create layers and keep your existing tags | [Combine fixed and player-defined layers](#combine-fixed-and-player-defined-layers) |
+| Choose who can make markers | [Permissions](#permissions) |
+| Limit the number of signs, categories or points | [Limits](#limits) |
 | Set up your own tags and icons | [Static groups](#static-groups) |
 | Change the icon page title or link it in chat | [Optional config.yml](#configyml) |
 | Move from Fabric or restore sign data | [Migration and backups](#migration-and-backups) |
@@ -26,6 +28,10 @@ Here's what you get on a new server. The generated file may list more settings. 
     {"prefix": "[poi]", "name": "Points of Interest"}
   ],
   "dynamicCategories": false,
+  "maxMarkersPerPlayer": 0,
+  "maxDynamicCategories": 0,
+  "maxDynamicCategoriesPerPlayer": 0,
+  "maxPointsPerShape": 0,
   "hideMarkerMetadata": true,
   "centerVisibleText": true,
   "displayOnlyTags": [],
@@ -77,9 +83,52 @@ To upgrade without losing existing groups, keep your current `markerGroups` and 
 
 If a player uses `[Pin:Farm]` and `[Area:farm]`, both show up under **Farm**. See [how players draw routes and boundaries](player-guide.md#draw-a-route-or-boundary). The plugin uses a 3-pixel stroke (`#2DACEAFF`) and fill `#2DACEA44` where applicable. Players can dye dynamic geometry. Static group settings apply only to their own groups.
 
+## Permissions
+
+Want everyone to add farm pins but only your builders to start new layers? Turn on `dynamicCategories`, give your builders `bluemapsignmarkers.create.category` and set that permission to false for everyone else. Once a builder places the first `[Pin:Farm]` sign, anyone with pin access can use the Farm layer. If you want a category to stay available after the last sign is gone, [set up a fixed group](#static-groups).
+
+These are ordinary Paper permissions. Use your permissions plugin if you want to change them. Players need both `create` and the permission for the kind of marker they’re making.
+
+| Permission | Who starts with it? | What does it do? |
+| --- | --- | --- |
+| `bluemapsignmarkers.create` | Everyone | Make or change a map marker |
+| `bluemapsignmarkers.create.pin` | Everyone | Place pins, including fixed POI tags |
+| `bluemapsignmarkers.create.line` | Everyone | Draw a route |
+| `bluemapsignmarkers.create.area` | Everyone | Outline an area |
+| `bluemapsignmarkers.create.volume` | Everyone | Mark a volume |
+| `bluemapsignmarkers.create.category` | Everyone | Start a new player-defined layer |
+| `bluemapsignmarkers.icons` | Everyone | Use item codes on pins and run `/signmarkers icons` |
+| `bluemapsignmarkers.edit.others` | Operators | Edit another player’s marked sign without taking ownership |
+| `bluemapsignmarkers.admin` | Operators | Ignore the four limits below |
+
+You can remove your own tag even if you’ve lost permission to make new pins. Giving someone permission to edit other players’ signs still leaves the marker type and icon checks in place. The icon reference on the web stays public.
+
+These checks apply to player edits and signs placed with text. They don’t stop someone from breaking a block. Use your land protection plugin for that. Existing signs, imported worlds and changes made directly by other plugins can show up when the server scans a chunk. Review the map before you make it public.
+
+## Limits
+
+Each limit starts at `0`, which means unlimited. Use whole numbers. You can change one without setting the others.
+
+| Setting | What counts? |
+| --- | --- |
+| `maxMarkersPerPlayer` | Each marked sign counts once across all worlds. A rail line with six signs uses six slots. |
+| `maxDynamicCategories` | Distinct player-created layers across the server. Farm and farm count as one, even if you use both pins and areas. |
+| `maxDynamicCategoriesPerPlayer` | Distinct player-created layers where that player has signs. Joining someone else’s layer counts too. |
+| `maxPointsPerShape` | Signs on one route, area or volume in one world. Fixed groups share points by tag and name. Player-created groups count each builder’s points separately. |
+
+Say you set `maxMarkersPerPlayer` to `20`. A player with 20 signs can still fix a typo. To put up another one, they can erase a tag or break one of their signs. Lowering the limit won’t delete anyone’s markers. If you allow areas or volumes, give players at least three points to finish one.
+
+The counts include tracked signs in unloaded chunks. A route starts counting with its first sign, even before it shows up on the map. Categories become available again when the last sign using them goes away.
+
+## Reloading settings
+
+Save your changes and run `/bluemap reload`. Sign Markers reads the limits and display settings again and checks loaded chunks in batches. Give it a moment, then refresh BlueMap. You can also change the icon link and page title in `config.yml` this way. Restart Paper when you replace the plugin JAR.
+
+If a limit is negative, fractional or written as a string, check the server log. A failed reload keeps the last working core settings. On a fresh start, fix a rejected file and restart Paper before using the plugin.
+
 ## In-game sign text
 
-By default, new and existing signs hide marker tags and known icon codes, including on servers whose BMSM-Core.json omits `hideMarkerMetadata`. To keep those lines visible, set `hideMarkerMetadata` to `false` and restart Paper. Paper sends a copy of each marked side to players and shows the saved text when they edit it. This works with regular and hanging signs. No client mod is required.
+By default, new and existing signs hide marker tags and known icon codes, including on servers whose BMSM-Core.json omits `hideMarkerMetadata`. To keep those lines visible, set `hideMarkerMetadata` to `false` and run `/bluemap reload`. Paper sends a copy of each marked side to players and shows the saved text when they edit it. This works with regular and hanging signs. No client mod is required.
 
 With centering on, one line goes on line 2, two go on lines 2 and 3, and three go on lines 1 through 3. Blank lines between words stay in place. A sign with just a tag and a valid icon looks blank. Unknown item codes stay visible. Codes may briefly show while a chunk or the icon list loads.
 
@@ -178,7 +227,7 @@ The village regex accepts `[Village]` and `[VILLAGE]`. To draw a path, put `[tra
 
 ## config.yml
 
-Create this file only if you'd like to change the page title or give players a clickable link in chat. Use your own map address, including any folders before `signmarkers/`. Restart Paper after editing this file.
+Create this file only if you'd like to change the page title or give players a clickable link in chat. Use your own map address, including any folders before `signmarkers/`. Run `/bluemap reload` after editing this file.
 
 ```yaml
 reference-site-name: "Willow Creek"
@@ -217,7 +266,7 @@ Paper checks the block on the tick after a player edits it. The plugin also chec
 
 When a sign has no saved placement time, the plugin uses the order it found the signs in. If it doesn't know who placed a sign, it keeps that point separate from other players' routes until someone claims it by editing it.
 
-The creator controls text edits on player-defined signs. Use your server's protection plugin to control who can break blocks. Public route and region IDs for player-defined layers omit creator UUIDs.
+By default, the creator and server operators can edit a marked sign. Use your server's protection plugin to control who can break blocks. Public route and region IDs for player-defined layers omit creator UUIDs.
 
 ### What if a save fails?
 

@@ -16,6 +16,13 @@ public final class SignHelper {
         return capture(key, playerId, front, back);
     }
 
+    public static SignEntry proposal(Sign sign, String actor, Side edited, String[] text) {
+        var raw = createSignEntry(sign, actor);
+        return new SignEntry(raw.key(), actor, null, null, raw.createdAtMillis(),
+                edited == Side.FRONT ? text : raw.frontRawLines(), edited == Side.BACK ? text : raw.backRawLines(),
+                raw.frontDye(), raw.backDye());
+    }
+
     static SignEntry capture(SignEntryKey key, String playerId, SignSide front, SignSide back) {
         return new SignEntry(key, playerId, null, null, System.currentTimeMillis(),
                 lines(front), lines(back), dye(front), dye(back));

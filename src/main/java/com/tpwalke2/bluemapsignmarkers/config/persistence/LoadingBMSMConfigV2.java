@@ -11,6 +11,14 @@ public final class LoadingBMSMConfigV2 {
     public JsonElement dynamicCategorySorting() { return dynamicCategorySorting; }
     public JsonElement sortDynamicCategoriesAlphabetically() { return sortDynamicCategoriesAlphabetically; }
 
+    private JsonElement maxMarkersPerPlayer;
+    public JsonElement maxMarkersPerPlayer() { return maxMarkersPerPlayer; }
+    private JsonElement maxDynamicCategories;
+    public JsonElement maxDynamicCategories() { return maxDynamicCategories; }
+    private JsonElement maxDynamicCategoriesPerPlayer;
+    public JsonElement maxDynamicCategoriesPerPlayer() { return maxDynamicCategoriesPerPlayer; }
+    private JsonElement maxPointsPerShape;
+    public JsonElement maxPointsPerShape() { return maxPointsPerShape; }
     private JsonElement hideMarkerMetadata = new JsonPrimitive(true);
     private JsonElement centerVisibleText;
     private JsonElement displayOnlyTags;

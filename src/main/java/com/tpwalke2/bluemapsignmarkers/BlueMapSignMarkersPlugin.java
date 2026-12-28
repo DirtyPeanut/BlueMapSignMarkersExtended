@@ -25,11 +25,14 @@ import java.util.*;
 
 public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listener {
     private SignDisplay display;
+    private com.tpwalke2.bluemapsignmarkers.config.models.BMSMConfigV2 applied;
+    private final Deque<Chunk> rescan = new ArrayDeque<>();
     private Path storage;
     private org.bukkit.NamespacedKey identityKey;
     private final Set<SignEntryKey> placed = new HashSet<>();
     private final Object saveLock = new Object();
     private boolean stopping;
+    private final Map<org.bukkit.event.Event, SignEntryKey> accepted = new IdentityHashMap<>();
     private final Map<SignEntryKey, String> pending = new LinkedHashMap<>();
     private Iterator<SignEntry> sweep = Collections.emptyIterator();
 
@@ -37,6 +40,7 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
     public void onEnable() {
         var folder = getDataFolder().toPath();
         ConfigProvider.setDataFolder(folder);
+        com.tpwalke2.bluemapsignmarkers.config.ConfigManager.start();
         identityKey = new org.bukkit.NamespacedKey(this, "marker_identity");
         stopping = false;
         var plugins = getServer().getPluginManager();
@@ -53,11 +57,7 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         storage = folder.resolve("signs");
         SignProvider.loadSigns(storage, folder.resolve("signs.json").toString());
         plugins.registerEvents(this, this);
-        var config = com.tpwalke2.bluemapsignmarkers.config.ConfigManager.get();
-        if (config.hideMarkerMetadata()) {
-            display = new SignDisplay(this, config);
-            plugins.registerEvents(display, this);
-        }
+        applySettings();
         for (var world : getServer().getWorlds()) {
             for (var chunk : world.getLoadedChunks()) SafeCall.run("scan loaded chunk", () -> scan(chunk));
         }
@@ -72,6 +72,9 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
     @Override
     public void onDisable() {
         synchronized (saveLock) { stopping = true; }
+        if (display != null) display.close();
+        display = null;
+        rescan.clear();
         ItemIcons.stop();
         if (storage == null) return;
         try {
@@ -86,6 +89,10 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
     public boolean onCommand(org.bukkit.command.CommandSender sender, org.bukkit.command.Command command,
                              String label, String[] args) {
         if (args.length != 1 || !args[0].equalsIgnoreCase("icons")) return false;
+        if (!sender.hasPermission("bluemapsignmarkers.icons")) {
+            sender.sendMessage("You can't use map sign icons.");
+            return true;
+        }
         var url = getConfig().getString("icon-reference-url", "");
         if (!com.tpwalke2.bluemapsignmarkers.config.ConfigManager.get().itemIcons()) {
             sender.sendMessage("Item icons are disabled.");
@@ -159,21 +166,57 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         pending.merge(key, editor, (old, next) -> PlayerIds.UNKNOWN.equals(next) ? old : next);
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void protectDynamic(SignChangeEvent event) {
-        var block = event.getBlock();
-        var key = new SignEntryKey(block.getX(), block.getY(), block.getZ(), block.getWorld().getKey().toString());
-        var entry = SignManager.find(key);
-        if (placed.contains(key) || entry == null || PlayerIds.UNKNOWN.equals(entry.playerId())) return;
-        String prefix = SignEntryHelper.getPrefix(entry);
-        if (prefix != null && prefix.startsWith("@bmsm/") && !event.getPlayer().getUniqueId().toString().equals(entry.playerId())) {
-            event.setCancelled(true);
-            event.getPlayer().sendMessage("Only the creator can edit this map sign.");
-        }
+    private String check(Sign sign, org.bukkit.entity.Player player, SignEntry raw, boolean replacement) {
+        var key = raw.key();
+        var actor = player.getUniqueId().toString();
+        var token = sign.getPersistentDataContainer().get(identityKey, org.bukkit.persistence.PersistentDataType.STRING);
+        var proposed = SignIdentity.resolve(raw, SignManager.find(key), token, replacement || placed.contains(key));
+        // Reconcile even cancelled edits. Another listener can cancel after our reservation.
+        schedule(sign.getBlock(), PlayerIds.UNKNOWN);
+        return SignManager.authorize(proposed, actor, node -> player.hasPermission("bluemapsignmarkers." + node));
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void protect(SignChangeEvent event) {
+        if (!(event.getBlock().getState() instanceof Sign sign)) return;
+        var player = event.getPlayer();
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        var raw = SignHelper.proposal(sign, player.getUniqueId().toString(), event.getSide(),
+                event.lines().stream().map(plain::serialize).toArray(String[]::new));
+        String denied = check(sign, player, raw, false);
+        if (denied != null) {
+            event.setCancelled(true);
+            player.sendMessage(denied);
+        } else accepted.put(event, raw.key());
+    }
+
+    // A sign placed with text already attached need not open the editor.
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void prefilled(BlockPlaceEvent event) {
+        var block = event.getBlockPlaced();
+        if (!isSign(block) || !(block.getState() instanceof Sign sign)) return;
+        var player = event.getPlayer();
+        var raw = SignHelper.createSignEntry(sign, player.getUniqueId().toString());
+        if (SignManager.preview(raw.frontRawLines()).prefix() == null
+                && SignManager.preview(raw.backRawLines()).prefix() == null) return;
+        String denied = check(sign, player, raw, true);
+        if (denied != null) {
+            event.setCancelled(true);
+            player.sendMessage(denied);
+        } else accepted.put(event, raw.key());
+    }
+
+    // A later protection listener can veto an otherwise valid edit. Don't let the temporary
+    // reservation grant permission to join a category that was never created.
+    private void finish(org.bukkit.event.Event event, boolean cancelled) {
+        var key = accepted.remove(event);
+        if (cancelled && key != null) SignManager.releaseReservation(key);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
     public void edit(SignChangeEvent event) {
+        finish(event, event.isCancelled());
+        if (event.isCancelled()) return;
         schedule(event.getBlock(), event.getPlayer().getUniqueId().toString());
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
         var parsed = SignManager.preview(event.lines().stream().map(plain::serialize).toArray(String[]::new));
@@ -188,8 +231,10 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
             schedule(event.getClickedBlock(), PlayerIds.UNKNOWN);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR)
     public void place(BlockPlaceEvent event) {
+        finish(event, event.isCancelled() || !event.canBuild());
+        if (event.isCancelled() || !event.canBuild()) return;
         var block = event.getBlockPlaced();
         if (!isSign(block)) return;
         placed.add(new SignEntryKey(block.getX(), block.getY(), block.getZ(), block.getWorld().getKey().toString()));
@@ -223,8 +268,28 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         batch.forEach(this::refresh);
     }
 
+    private void applySettings() {
+        applied = SignManager.activeConfig();
+        if (display != null) display.close();
+        display = applied.hideMarkerMetadata() ? new SignDisplay(this, applied) : null;
+        if (display != null) getServer().getPluginManager().registerEvents(display, this);
+    }
+
     private void tick() {
+        // BlueMap can reload off-thread. Only touch Bukkit listeners and chunks here.
+        if (applied != SignManager.activeConfig()) {
+            reloadConfig();
+            applySettings();
+            rescan.clear();
+            for (var world : getServer().getWorlds()) Collections.addAll(rescan, world.getLoadedChunks());
+            getLogger().info("Applied sign settings. Rechecking " + rescan.size() + " loaded chunks.");
+        }
+        accepted.clear();
         flush();
+        for (int i = 0; i < 8 && !rescan.isEmpty(); i++) {
+            var chunk = rescan.removeFirst();
+            if (chunk.isLoaded()) SafeCall.run("rescan chunk", () -> scan(chunk));
+        }
         if (display != null) display.tick();
         // Catch indirect removals, explosions and edits made outside normal player events.
         if (!sweep.hasNext()) {
@@ -237,6 +302,7 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
 
     private void refresh(SignEntryKey key, String editor) {
         SafeCall.run("refresh sign", () -> {
+            SignManager.releaseReservation(key);
             boolean replacement = placed.remove(key);
             var world = getServer().getWorld(org.bukkit.NamespacedKey.fromString(key.parentMap()));
             if (world == null || !world.isChunkLoaded(key.x() >> 4, key.z() >> 4)) return;

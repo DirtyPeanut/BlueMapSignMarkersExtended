@@ -11,6 +11,26 @@ public final class BMSMConfigV2 {
     public int dynamicCategorySorting() { return dynamicCategorySorting; }
     public boolean sortDynamicCategoriesAlphabetically() { return sortDynamicCategoriesAlphabetically; }
 
+    private int maxMarkersPerPlayer;
+    public int maxMarkersPerPlayer() { return maxMarkersPerPlayer; }
+    private int maxDynamicCategories;
+    public int maxDynamicCategories() { return maxDynamicCategories; }
+    private int maxDynamicCategoriesPerPlayer;
+    public int maxDynamicCategoriesPerPlayer() { return maxDynamicCategoriesPerPlayer; }
+    private int maxPointsPerShape;
+    public int maxPointsPerShape() { return maxPointsPerShape; }
+
+    public BMSMConfigV2 withLimits(int markers, int categories, int perPlayer, int points) {
+        var copy = new BMSMConfigV2(markerGroups, shutdownAwaitSeconds, dynamicCategories, itemIcons,
+                showIconButton, reservedCategories, dynamicCategorySorting, sortDynamicCategoriesAlphabetically,
+                hideMarkerMetadata, centerVisibleText, displayOnlyTags);
+        copy.maxMarkersPerPlayer = markers;
+        copy.maxDynamicCategories = categories;
+        copy.maxDynamicCategoriesPerPlayer = perPlayer;
+        copy.maxPointsPerShape = points;
+        return copy;
+    }
+
     private boolean hideMarkerMetadata = true;
     private boolean centerVisibleText = true;
     private java.util.List<String> displayOnlyTags = java.util.List.of();

@@ -319,6 +319,76 @@ class PaperLifecycleTest {
     }
 
     @Test
+    void limitsReloadAtomicallyAndKeepExistingSigns(@TempDir Path dir) throws Exception {
+        ConfigProvider.setDataFolder(dir);
+        var file = dir.resolve("BMSM-Core.json");
+        ConfigManager.reload();
+        assertEquals(0,ConfigManager.get().maxMarkersPerPlayer());
+        assertFalse(Files.readString(file).contains("lineWidth"));
+        assertTrue(Files.readString(file).contains("maxPointsPerShape"));
+        var api = new Maps();
+        BlueMapAPIConnector.setMapsConfigDir(dir);
+        BlueMapAPIConnector.registerWorld("example:custom","custom_world");
+        api.enable();
+        String actor = "00000000-0000-0000-0000-000000000001";
+        java.util.function.Predicate<String> user = n -> !n.equals("admin");
+        try {
+            SignManager.start();
+            var base = new SignEntry(new SignEntryKey(44,65,1,"example:custom"),actor,null,null,1,
+                    new String[]{"[poi]","First"},new String[]{""},"BLACK","BLACK");
+            SignManager.addOrUpdate(base);
+            var second = new SignEntry(new SignEntryKey(45,65,1,"example:custom"),actor,null,null,2,
+                    new String[]{""},new String[]{"[poi]","Second"},"BLACK","BLACK");
+            assertNull(SignManager.authorize(second,actor,user));
+            SignManager.releaseReservation(second.key());
+            api.disable();
+            Files.writeString(file, """
+                {"maxMarkersPerPlayer":1,"maxPointsPerShape":3,"maxDynamicCategories":4,
+                 "maxDynamicCategoriesPerPlayer":2,"hideMarkerMetadata":false,"centerVisibleText":false,
+                 "displayOnlyTags":["[Base]"],"dynamicCategories":true}
+                """);
+            api.enable();
+            var current = SignManager.activeConfig();
+            assertFalse(current.hideMarkerMetadata());
+            assertFalse(current.centerVisibleText());
+            assertEquals(List.of("[Base]"), current.displayOnlyTags());
+            assertEquals(2,current.maxDynamicCategoriesPerPlayer());
+            assertEquals(4,current.maxDynamicCategories());
+            assertEquals(3,current.maxPointsPerShape());
+            assertNotNull(SignManager.authorize(second,actor,user));
+            var other = "00000000-0000-0000-0000-000000000002";
+            var hidden = new SignEntry(second.key(),actor,null,null,1,new String[]{"[Pin:Dock]"},
+                    new String[]{""},"BLACK","BLACK");
+            assertNotNull(SignManager.authorize(hidden,other,n -> !n.equals("edit.others")));
+            var mixed = new SignEntry(second.key(),actor,null,null,1,new String[]{"[Pin:Dock]"},
+                    new String[]{"[poi]"},"BLACK","BLACK");
+            assertNotNull(SignManager.authorize(mixed,actor,n -> true));
+            assertNull(SignManager.authorize(base,actor,user));
+            for (String value : List.of("-1","1.5","2147483648","true","null","\"1\"")) {
+                Files.writeString(file,"{\"maxMarkersPerPlayer\":"+value+"}");
+                ConfigManager.reload();
+                assertSame(current,ConfigManager.get());
+                assertThrows(IllegalStateException.class, ConfigManager::start);
+            }
+            SignManager.remove(base.key());
+            assertNull(SignManager.authorize(second,actor,user));
+            assertNotNull(SignManager.authorize(base,actor,user));
+            SignManager.releaseReservation(second.key());
+            assertNull(SignManager.authorize(base,actor,user));
+            api.disable();
+            Files.writeString(file,"{}");
+            api.enable();
+            assertTrue(SignManager.activeConfig().hideMarkerMetadata());
+            assertEquals(0,SignManager.activeConfig().maxMarkersPerPlayer());
+        } finally {
+            SignManager.stop();
+            api.disable();
+            Files.writeString(file,"{}");
+            ConfigManager.reload();
+        }
+    }
+
+    @Test
     void dynamicLifecycle(@TempDir Path dir) throws Exception {
         ConfigProvider.setDataFolder(dir);
         var settings = dir.resolve("BMSM-Core.json");

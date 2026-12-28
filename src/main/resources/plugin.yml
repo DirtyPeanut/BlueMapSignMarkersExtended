@@ -8,3 +8,31 @@ commands:
   signmarkers:
     description: Browse available sign icons
     usage: /signmarkers icons
+permissions:
+  bluemapsignmarkers.create:
+    description: Create and change map markers
+    default: true
+  bluemapsignmarkers.create.pin:
+    description: Place pins
+    default: true
+  bluemapsignmarkers.create.line:
+    description: Draw routes
+    default: true
+  bluemapsignmarkers.create.area:
+    description: Outline areas
+    default: true
+  bluemapsignmarkers.create.volume:
+    description: Mark volumes
+    default: true
+  bluemapsignmarkers.create.category:
+    description: Start new dynamic categories
+    default: true
+  bluemapsignmarkers.icons:
+    description: Use item codes and the icon command
+    default: true
+  bluemapsignmarkers.edit.others:
+    description: Edit markers belonging to another player
+    default: op
+  bluemapsignmarkers.admin:
+    description: Bypass marker and category limits
+    default: op

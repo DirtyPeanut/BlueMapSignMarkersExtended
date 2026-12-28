@@ -35,7 +35,7 @@ public final class SignIdentity {
                     String owner = fields[2].equals(PlayerIds.UNKNOWN) ? fields[2] : UUID.fromString(fields[2]).toString();
                     if (time >= 0) {
                         // Editing an unmarked reverse side must not reassign a dormant route.
-                        var author = hasDynamicTag(raw) && !PlayerIds.UNKNOWN.equals(owner)
+                        var author = !PlayerIds.UNKNOWN.equals(owner)
                                 ? owner : actor(raw, owner);
                         return raw.identity(author, time, id);
                     }
@@ -45,7 +45,8 @@ public final class SignIdentity {
             }
         }
         if (!placed && saved == null && previous != null && previous.instanceId() == null) {
-            return raw.identity(actor(raw, previous.playerId()), previous.createdAtMillis(), UUID.randomUUID().toString());
+            String author = PlayerIds.UNKNOWN.equals(previous.playerId()) ? actor(raw, previous.playerId()) : previous.playerId();
+            return raw.identity(author, previous.createdAtMillis(), UUID.randomUUID().toString());
         }
         // A missing token on a previously tagged block denotes a different sign at this position.
         return raw.identity(raw.playerId(), raw.createdAtMillis(), UUID.randomUUID().toString());

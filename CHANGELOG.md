@@ -16,6 +16,11 @@ The [player guide](docs/player-guide.md) has signs you can copy.
 
 ### For server owners
 
+- Choose who can start a layer, add a marker or edit someone else’s sign. [See the permissions and limits](docs/configuration.md#permissions).
+- Set a sign limit per player or a point limit for each route or boundary. You can also limit player-created categories. All limits are off by default.
+- Run `/bluemap reload` to pick up changes to the sign display, limits and icon page settings. If the core file fails to load, the plugin keeps the last working settings.
+- Tested on Paper 26.4.1 beta build 93 with BlueMap 5.31 in addition to Paper 26.3.
+
 - Player-created layers now sort alphabetically starting at 100. [Change the starting number or turn off alphabetical sorting](docs/configuration.md#layer-order) in `BMSM-Core.json`.
 
 - Keep your fixed groups or let players create categories alongside them. You can reserve names that another plugin uses.
