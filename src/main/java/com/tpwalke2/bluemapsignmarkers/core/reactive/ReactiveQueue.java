@@ -253,6 +253,10 @@ public class ReactiveQueue<T> {
         }
     }
 
+    public boolean isIdle() {
+        return !shutdownRequested && queuedCount.get() == 0 && !draining.get();
+    }
+
     // Previously also returned true whenever executor == null, conflating "genuinely shut down" with
     // "never started" (a queue whose process() calls have all returned early via the shouldRun()/
     // shutdownRequested checks before ever lazily creating an executor - e.g. SERVER_STARTING dispatching

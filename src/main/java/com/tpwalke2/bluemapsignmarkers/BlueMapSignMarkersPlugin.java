@@ -38,6 +38,7 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
 
     @Override
     public void onEnable() {
+        saveDefaultConfig();
         var folder = getDataFolder().toPath();
         ConfigProvider.setDataFolder(folder);
         com.tpwalke2.bluemapsignmarkers.config.ConfigManager.start();
@@ -62,6 +63,10 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
             for (var chunk : world.getLoadedChunks()) SafeCall.run("scan loaded chunk", () -> scan(chunk));
         }
         getServer().getScheduler().runTaskTimer(this, this::tick, 1, 1);
+        var waypoints = new com.tpwalke2.bluemapsignmarkers.journey.JourneyMapTask(this);
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            if (rescan.isEmpty()) waypoints.run();
+        }, 60, 40);
         getServer().getScheduler().runTaskTimerAsynchronously(this, () -> {
             synchronized (saveLock) {
                 if (!stopping) SignProvider.checkpoint(storage);

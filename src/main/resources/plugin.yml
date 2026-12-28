@@ -3,6 +3,7 @@ main: com.tpwalke2.bluemapsignmarkers.BlueMapSignMarkersPlugin
 version: '${version}'
 api-version: '${api}'
 depend: [BlueMap]
+softdepend: [journeymap]
 description: Create BlueMap markers from signs and hanging signs.
 commands:
   signmarkers:

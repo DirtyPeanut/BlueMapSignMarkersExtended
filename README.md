@@ -4,7 +4,7 @@
 
 Put a sign in Minecraft and it'll show up on BlueMap. You can mark a farm with a carrot, draw a rail line between stations or outline a park. Players can join with the vanilla game.
 
-**[How to use signs](docs/player-guide.md)** · [Server settings](docs/configuration.md) · [What's new in 0.9](CHANGELOG.md)
+**[How to use signs](docs/player-guide.md)** · [Server settings](docs/configuration.md) · [What's new in 0.9.1](CHANGELOG.md)
 
 ![BlueMap with two Farm pins and separate layers for Market and Harbor](docs/images/layers.jpg)
 
@@ -16,11 +16,15 @@ By default, signs hide marker tags and icon codes in game. Players see the full 
 
 You'll need **Paper 26.3 or 26.4.1**, **BlueMap 5.31 for Paper** and **Java 25**. We build with Paper 26.3 build 278. We also tested the same plugin on Paper 26.4.1 beta build 93 with BlueMap 5.31 and Java 25.
 
-1. Put `BlueMapSignMarkers-Paper-0.9.jar` in your server's `plugins/` folder alongside BlueMap. If you're [building it yourself](#build-and-verify), use the JAR in `build/libs/` and leave out the sources JAR.
+1. Put `BlueMapSignMarkers-Paper-0.9.1.jar` in your server's `plugins/` folder alongside BlueMap. If you're [building it yourself](#build-and-verify), use the JAR in `build/libs/` and leave out the sources JAR.
 2. Restart Paper.
 3. Place a sign with `[poi]` on the first line and a name on the second. Look under **Menu > Markers > Points of Interest** on BlueMap.
 
 The plugin checks signs in loaded chunks at startup and as more chunks load. Existing signs can show up too. Before you share your map, check who can edit signs and which tags you've enabled.
+
+## JourneyMap
+
+Want the same farm on your in-game map? Server owners can [turn on global waypoints](docs/configuration.md#journeymap). Change the name on the sign and the waypoint changes too. Break the sign and the waypoint disappears. Players who don't use JourneyMap can still use BlueMap.
 
 ## Player-defined layers and icon codes
 
@@ -74,7 +78,7 @@ Click **Sign icons** on BlueMap to browse the available items. The button opens 
 
 This is an independent Paper port of [Tom Walker's Fabric mod at 07f045c](https://github.com/tpwalke2/BlueMapSignMarkers/tree/07f045cef4990d8ae3e88d3966ff5e14558f9d41), under the [MIT license](LICENSE).
 
-| Feature | Original Fabric mod at 07f045c | Paper 0.9 |
+| Feature | Original Fabric mod at 07f045c | Paper 0.9.1 |
 | --- | --- | --- |
 | Server | Fabric | Paper |
 | Fixed groups | Pins, lines, areas and volumes with literal or regex tags | Same options, including dye colors and map render masks |

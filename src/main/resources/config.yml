@@ -1,0 +1,3 @@
+# Share published sign pins with every JourneyMap client on this server.
+journey-map:
+  enabled: false

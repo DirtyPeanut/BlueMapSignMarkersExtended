@@ -55,6 +55,26 @@ public class SignManager implements IResetHandler {
         return getInstance().getAllSigns();
     }
 
+    public record Pin(SignEntryKey key, String layer, String group, String label, String detail) {}
+
+    public static boolean publicationsSettled() {
+        return getInstance().blueMapAPIConnector.publicationsSettled();
+    }
+
+    public static List<Pin> pins() {
+        var manager = getInstance();
+        synchronized (manager) {
+            var groups = manager.runtimeConfig.prefixGroupMap();
+            var pins = new ArrayList<Pin>();
+            for (var entry : manager.signCache.values()) {
+                var rep = SignTransitionResolver.computeRepresentation(entry, groups);
+                if (rep != null && rep.group().type() == com.tpwalke2.bluemapsignmarkers.core.markers.MarkerGroupType.POI)
+                    pins.add(new Pin(entry.key(), rep.group().layerId(), rep.group().name(), rep.label(), rep.detail()));
+            }
+            return pins;
+        }
+    }
+
     public static void start() {
         getInstance();
     }

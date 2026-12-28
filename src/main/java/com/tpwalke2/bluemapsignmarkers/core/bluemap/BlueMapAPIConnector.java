@@ -57,6 +57,11 @@ public class BlueMapAPIConnector {
     // BlueMap API calls, an unrelated critical section (findings #11 and #12,
     // plans/codebase-review-2026-07-11.md).
     private volatile ReactiveQueue<MarkerAction> markerActionQueue;
+    private volatile boolean replaying;
+
+    public boolean publicationsSettled() {
+        return !replaying && markerActionQueue.isIdle();
+    }
     private volatile Map<MarkerSetIdentifier, List<MappedMarkerSet>> markerSetsCache;
     // Parsed render-mask per real BlueMapMap id, invalidated alongside markerSetsCache (config
     // reload, genuine BlueMap disable/enable) rather than re-read/re-parsed on every dispatch.
@@ -348,6 +353,15 @@ public class BlueMapAPIConnector {
     // early via shouldRun() without ever creating an executor), which mistook first startup for a reload and
     // discarded every action enqueued during sign load before a single one was ever processed.
     private void onEnable(BlueMapAPI api) {
+        replaying = true;
+        try {
+            enableAndReplay(api);
+        } finally {
+            replaying = false;
+        }
+    }
+
+    private void enableAndReplay(BlueMapAPI api) {
         // synchronized: BlueMap's listener dispatch is presumed single-threaded today, but the
         // isShutdown() check-then-act (resetQueue()/fireReset()) isn't atomic on its own - a
         // hypothetical concurrent onEnable() call could otherwise also observe isShutdown()==true and

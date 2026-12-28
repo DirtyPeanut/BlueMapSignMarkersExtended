@@ -10,7 +10,8 @@ Look in `plugins/BlueMapSignMarkers/` after you start Paper for the first time.
 | Choose who can make markers | [Permissions](#permissions) |
 | Limit the number of signs, categories or points | [Limits](#limits) |
 | Set up your own tags and icons | [Static groups](#static-groups) |
-| Change the icon page title or link it in chat | [Optional config.yml](#configyml) |
+| Change the icon page title or link it in chat | [config.yml](#configyml) |
+| Share sign pins as global waypoints | [JourneyMap](#journeymap) |
 | Move from Fabric or restore sign data | [Migration and backups](#migration-and-backups) |
 | Find a missing pin or icon | [Troubleshooting](#troubleshooting) |
 
@@ -227,7 +228,7 @@ The village regex accepts `[Village]` and `[VILLAGE]`. To draw a path, put `[tra
 
 ## config.yml
 
-Create this file only if you'd like to change the page title or give players a clickable link in chat. Use your own map address, including any folders before `signmarkers/`. Run `/bluemap reload` after editing this file.
+Look in `plugins/BlueMapSignMarkers/config.yml`. Use your own map address, including any folders before `signmarkers/`. Run `/bluemap reload` after editing this file.
 
 ```yaml
 reference-site-name: "Willow Creek"
@@ -238,6 +239,27 @@ icon-reference-url: "https://map.example.org/signmarkers/icons.html"
 | --- | --- | --- |
 | `reference-site-name` | `BlueMap Sign Markers` | Header on the generated page. A blank value keeps the default. |
 | `icon-reference-url` | Empty | Full HTTP or HTTPS URL sent as a clickable link by `/signmarkers icons`. Without it the command gives a relative path. This does not move the page or change the map button's destination. |
+
+## JourneyMap
+
+This is off by default. Install [JourneyMap for Paper](https://hangar.papermc.io/mysticdrew/JourneyMap) alongside BlueMap and restart Paper. Players need the JourneyMap client mod to see waypoints in game.
+
+**Everyone with JourneyMap can see these pins.** That includes pins on layers that start hidden and places on a password-protected web map. Check your map before you turn this on.
+
+Add this to `plugins/BlueMapSignMarkers/config.yml`, or change the existing setting.
+
+```yaml
+journey-map:
+  enabled: true
+```
+
+Run `/bluemap reload`. Try renaming the farm sign. The waypoint should show the new name within a few seconds. It uses the sign's block coordinates and text. Item icons stay on BlueMap.
+
+Only pins this plugin publishes on at least one BlueMap map get a waypoint. A sign on two maps still gets one. Routes, areas and volumes stay on BlueMap. Signs outside every map's render mask are skipped.
+
+To remove these waypoints, set `enabled: false` and run `/bluemap reload` **before** removing either plugin. Leave JourneyMap installed until the console reports that sign waypoints are disabled. Your own global waypoints and players' personal waypoints stay where they are.
+
+Tested with JourneyMap 6.0.12 for Paper 26.3. If JourneyMap is missing or incompatible, check the console. BlueMap pins still work.
 
 ## Where do the icons come from?
 

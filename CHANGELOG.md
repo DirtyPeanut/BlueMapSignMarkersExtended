@@ -1,5 +1,9 @@
 # What's new in BlueMap Sign Markers Extended
 
+## 0.9.1
+
+You can now [share sign pins as JourneyMap global waypoints](docs/configuration.md#journeymap). It's off by default. Edit the sign to rename the waypoint or break it to remove it.
+
 ## 0.9 beta
 
 This is the first Paper version in this fork. It runs on Paper 26.3 with Java 25 and BlueMap 5.31. See [what changed from the original Fabric mod](README.md#what-the-paper-fork-adds).

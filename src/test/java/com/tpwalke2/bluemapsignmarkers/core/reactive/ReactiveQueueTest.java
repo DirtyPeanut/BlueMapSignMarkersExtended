@@ -136,6 +136,7 @@ class ReactiveQueueTest {
             queue.enqueue("hello");
             assertTrue(taskStarted.await(5, TimeUnit.SECONDS), "processor task never started");
 
+            assertFalse(queue.isIdle(), "Submitted work is still mutating BlueMap");
             var shutdownThread = new Thread(() -> shutdownConfirmedClean.set(queue.shutdown()));
             shutdownThread.start();
             // Wait for shutdown() to have actually called executor.shutdown() (rather than guessing with
