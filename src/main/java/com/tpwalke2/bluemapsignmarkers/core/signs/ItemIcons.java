@@ -91,7 +91,9 @@ public final class ItemIcons {
             ids = Set.of();
             return;
         }
-        var web = api.getWebApp().getWebRoot();
+        var app = api.getWebApp();
+        var web = app.getWebRoot();
+        boolean showButton = ConfigManager.get().showIconButton();
         var source = cache;
         pending = worker.submit(() -> {
             try {
@@ -101,6 +103,18 @@ public final class ItemIcons {
                 synchronized (ItemIcons.class) {
                     if (cache != source || Thread.currentThread().isInterrupted()) return;
                     ids = names;
+                }
+                if (showButton) {
+                    try (var script = ItemIcons.class.getResourceAsStream("/reference/button.js")) {
+                        if (script == null) throw new IOException("Missing button.js");
+                        write(web.resolve("signmarkers/button.js"), script.readAllBytes());
+                        synchronized (ItemIcons.class) {
+                            if (cache != source || Thread.currentThread().isInterrupted()) return;
+                            app.registerScript("signmarkers/button.js");
+                        }
+                    } catch (Exception e) {
+                        LOG.warn("Could not register the BlueMap sign icons button", e);
+                    }
                 }
                 LOG.info("Published {} item icons from {}", names.size(), file);
                 SignManager.refreshIcons();

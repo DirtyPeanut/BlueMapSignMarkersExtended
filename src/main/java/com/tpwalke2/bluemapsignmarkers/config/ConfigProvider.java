@@ -105,7 +105,7 @@ public class ConfigProvider {
         if (!file.exists()) {
             LOGGER.info("Config file does not yet exist, creating defaults...");
             var result = new BMSMConfigV2(new MarkerGroup[]{MarkerGroup.DEFAULT_POI_GROUP},
-                    BMSMConfigV2.DEFAULT_SHUTDOWN_AWAIT_SECONDS, false, true, List.of());
+                    BMSMConfigV2.DEFAULT_SHUTDOWN_AWAIT_SECONDS, false, true, true, List.of());
             saveConfig(result, configPath);
             return result;
         }
@@ -150,7 +150,7 @@ public class ConfigProvider {
             validateMarkerGroups(markerGroups);
 
             return new BMSMConfigV2(markerGroups, resolveShutdownAwaitSeconds(result.getShutdownAwaitSeconds()),
-                    result.dynamicCategories(), result.itemIcons(), result.reservedCategories());
+                    result.dynamicCategories(), result.itemIcons(), result.showIconButton(), result.reservedCategories());
 
         } catch (Exception e) {
             LOGGER.error("Failed to load config:", e);

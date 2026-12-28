@@ -52,12 +52,18 @@ class PaperLifecycleTest {
         }
         public RenderManager getRenderManager() { throw new UnsupportedOperationException(); }
         Path web;
+        final List<String> scripts = new java.util.concurrent.CopyOnWriteArrayList<>();
         public WebApp getWebApp() {
             if (web == null) throw new UnsupportedOperationException();
-            return proxy(WebApp.class, method -> {
-                if (method.equals("getWebRoot")) return web;
-                throw new AssertionError(method);
-            });
+            return (WebApp) Proxy.newProxyInstance(WebApp.class.getClassLoader(), new Class<?>[]{WebApp.class},
+                    (obj, method, args) -> switch (method.getName()) {
+                        case "getWebRoot" -> web;
+                        case "registerScript" -> {
+                            scripts.add((String) args[0]);
+                            yield null;
+                        }
+                        default -> throw new AssertionError(method);
+                    });
         }
         public de.bluecolored.bluemap.api.plugin.Plugin getPlugin() { throw new UnsupportedOperationException(); }
         public Collection<BlueMapWorld> getWorlds() { throw new UnsupportedOperationException(); }
@@ -111,10 +117,36 @@ class PaperLifecycleTest {
             assertTrue(Files.readString(api.web.resolve("signmarkers/icons.html")).contains("[poi]"));
             assertTrue(Files.isRegularFile(api.web.resolve("signmarkers/items/carrot.png")));
             assertFalse(Files.exists(dir.resolve("item-icons.zip")));
+            assertEquals(List.of("signmarkers/button.js"), api.scripts);
+            assertTrue(Files.readString(api.web.resolve(api.scripts.getFirst())).contains("signmarkers/icons.html"));
         } finally {
             ItemIcons.stop();
             SignManager.stop();
             api.disable();
+        }
+    }
+
+    @Test
+    void hiddenButtonStillPublishesReference(@TempDir Path dir) throws Exception {
+        ConfigProvider.setDataFolder(dir);
+        Files.writeString(dir.resolve("BMSM-Core.json"), """
+                {"itemIcons":true, "showIconButton":false}
+                """);
+        ConfigManager.reload();
+        assertFalse(ConfigManager.get().showIconButton());
+        IconCacheTest.client(dir);
+        var api = new Maps();
+        api.web = dir.resolve("web");
+        ItemIcons.configure(dir, dir, "26.3");
+        try {
+            ItemIcons.publish(api);
+            await(ItemIcons::ready);
+            assertTrue(api.scripts.isEmpty());
+            assertFalse(Files.exists(api.web.resolve("signmarkers/button.js")));
+            assertTrue(Files.isRegularFile(api.web.resolve("signmarkers/icons.html")));
+            assertTrue(ItemIcons.contains("carrot"));
+        } finally {
+            ItemIcons.stop();
         }
     }
 
@@ -137,7 +169,8 @@ class PaperLifecycleTest {
         var api = new Maps();
         api.web = dir.resolve("web");
         ItemIcons.publish(api);
-        await(ItemIcons::ready);
+        await(() -> !api.scripts.isEmpty());
+        assertEquals(List.of("signmarkers/button.js"), api.scripts);
         assertTrue(Files.exists(dir.resolve("web/signmarkers/icons.html")));
         assertTrue(Files.exists(dir.resolve("web/signmarkers/items/carrot.png")));
         assertFalse(ItemIcons.contains("pick"));

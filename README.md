@@ -37,6 +37,7 @@ Player-defined categories remain opt-in. For dynamic markers only, use this BMSM
   "dynamicCategories": true,
   "reservedCategories": [],
   "itemIcons": true,
+  "showIconButton": true,
   "shutdownAwaitSeconds": 5
 }
 ```
@@ -96,7 +97,12 @@ Animated and conditional models use representative frames and some entity models
 are simplified. The script in `tools/` is an optional offline reference renderer.
 
 The plugin publishes item PNGs and a searchable page at `/signmarkers/icons.html`
-under BlueMap's web root. The page opens with 60 suggested icons grouped into ten categories. Search covers
+under BlueMap's web root. A **Sign icons** button opens the reference in a new tab.
+To hide just the button, set `"showIconButton": false` in `BMSM-Core.json`, run
+`/bluemap reload` and refresh the map. The default is true, including for existing
+configs that omit this key. Disabling `itemIcons` also disables the button.
+
+The page opens with 60 suggested icons grouped into ten categories. Search covers
 the whole pack. Search results and All icons show up to 24 items per page. Set `reference-site-name` in
 `config.yml` to customize the page header. For a clickable `/signmarkers icons` response, set
 `icon-reference-url` in the plugin's separate `config.yml` to the full public
