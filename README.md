@@ -4,6 +4,25 @@ This standalone server plugin turns signs and hanging signs into BlueMap pins,
 routes, polygons and volumes. It ports [Tom Walker's Fabric mod](https://github.com/tpwalke2/BlueMapSignMarkers)
 at 07f045c under the [MIT license](LICENSE).
 
+[Player guide and screenshots](docs/player-guide.md) | [Configuration reference](docs/configuration.md) | [Changelog](CHANGELOG.md)
+
+## What the Paper fork adds
+
+The [original project at 07f045c](https://github.com/tpwalke2/BlueMapSignMarkers/tree/07f045cef4990d8ae3e88d3966ff5e14558f9d41) describes itself as a "Fabric plugin for BlueMap that displays markers based on in-game signs". This comparison uses that revision as the baseline.
+
+| Feature | Fabric baseline | Paper 0.9 |
+| --- | --- | --- |
+| Server | Fabric | Standalone Paper plugin |
+| Fixed groups | Literal or regex prefixes, pins, lines, shapes and volumes | Same group types, including dye colors and render masks |
+| Layer creation | Server-defined groups | Optional player-defined categories alongside fixed groups |
+| Connecting points | Shared group and label | Fixed groups keep shared labels. Dynamic routes and regions also check the creator. |
+| Pin artwork | Group icon configured by an admin | Also accepts player-selected `:item_id:` codes with automatic icon generation |
+| Finding icons | Admin supplies the image path | Searchable reference with copyable codes, a map button and an in-game command |
+
+![Example BlueMap layers and item pins on fictional terrain](docs/images/layers.jpg)
+
+*BlueMap 5.31 with sample data. The [player guide](docs/player-guide.md) shows how to create the Farm layer and choose an icon.*
+
 ## Installation
 
 Use Java 25, Paper 26.3 (built against 26.3.build.278-stable) and BlueMap
@@ -23,6 +42,10 @@ the config and the contents of the old world's marker storage directory into
 the corresponding locations. Dimension keys must match. For a legacy single
 file, put `signs.json` beside the config **only on a fresh installation**.
 The importer takes precedence over region files and renames the source after verification.
+
+## Configuration
+
+See the [complete reference](docs/configuration.md) for both configuration files, all defaults and examples combining static and dynamic groups.
 
 ## Player-defined layers and icon codes
 
@@ -84,7 +107,6 @@ On pins the first `:item_id:` after the tag selects a 32px icon. It can share a
 line with other text. Tokens are omitted from the map text. Names ignore case
 and use the full vanilla ID without a namespace. There are no aliases. Unknown
 IDs use the default marker and warn the editor. Remove the token to reset.
-Sign widths vary and some long IDs will not fit.
 
 ### Automatic icon generation
 
@@ -133,135 +155,3 @@ chunks for indirect changes. It never requests a chunk load. Existing signs
 discovered without a saved placement time use discovery order.
 For edits made entirely outside player events, a newly matching untracked sign
 may need a chunk reload or player edit.
-
-# Usage
-Place a sign or hanging sign with the following text on either the front or back:
-```
-[poi]
-<short description>
-```
-A marker will be displayed on the map at the location of the sign with the text `<short description>`. The marker will
-be removed from the map when the sign is broken.
-
-Note that the prefixes can be configured in the configuration file.
-
-# Configuration
-The plugin will create a `BMSM-Core.json` file in the `plugins/BlueMapSignMarkers` folder. This file contains the following
-options:
-- `markerGroups` - a list of marker groups (described in detail below); default is a list with a single marker group
-configured for the `[poi]` prefix.
-- `shutdownAwaitSeconds` - how long (in seconds) the plugin waits for in-flight BlueMap marker updates to finish when
-BlueMap disables (or the server stops), before forcing them to stop; optional; default is `5`; must be a positive
-number, otherwise it falls back to the default with a warning.
-
-## Marker Groups
-A marker group is a collection of markers that can be toggled on and off in the BlueMap UI. Each marker group
-configuration contains the following options:
-- `prefix` - prefix that the sign must contain to be included in the marker group; required;
-- `matchType` - the type of match to use when checking the first non-empty sign text line; optional; default is `STARTS_WITH` (case-sensitive exact match);
-  - `STARTS_WITH` - line must start with the prefix;
-  - `REGEX` - line must match the regular expression (uses [Java regex engine](https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html));
-- `name` - the name of the marker group; required;
-- `type` - the type of marker to display; optional; default is `POI`
-  - `POI` - a single point marker per sign;
-  - `LINE` - signs sharing this group's prefix and the same first-line label become ordered points of one line marker (points ordered by placement time); requires at least 2 signs to appear;
-  - `SHAPE` - signs sharing this group's prefix and the same first-line label become ordered points of one filled polygon marker (points ordered by placement time, height taken from the tallest member); requires at least 3 signs to appear;
-  - `EXTRUDE` - shares `SHAPE`'s exact membership model (same prefix/label grouping, 3+ signs, points ordered by placement time), but renders the polygon extruded as a solid volume: the floor is taken from the lowest member's Y, the ceiling from the tallest member's Y (if all members share the same Y, the ceiling is bumped up by 1 block to avoid a zero-height volume);
-- `icon` - the icon path or URL to display for the marker; optional; default is `null` (BlueMap default POI icon); `POI` only
-- `offsetX` - the x offset of the marker; optional; default is `0` (corresponds with `anchor.x` in BlueMap base configuration); `POI` only
-- `offsetY` - the y offset of the marker; optional; default is `0` (corresponds with `anchor.y` in BlueMap base configuration); `POI` only
-- `defaultHidden` - If this is true, the marker-set will be hidden by default and can be enabled by the user; optional; default is `false`
-- `minDistance` - the minimum distance from the camera at which the marker will be displayed; optional; default is `0.0` (floating point, double precision)
-- `maxDistance` - the maximum distance from the camera at which the marker will be displayed; optional; default is `10000000.0` (floating point, double precision)
-- `lineWidth` - the width in pixels of the line/shape/extrude border; optional; default is `2`; `LINE`/`SHAPE`/`EXTRUDE` only
-- `lineColor` - the hex color (with alpha) of the line/shape/extrude border, e.g. `#FF0000FF`; optional; default is `#FF0000FF`; `LINE`/`SHAPE`/`EXTRUDE` only
-- `fillColor` - the hex color (with alpha) of a shape's or extrude volume's interior, e.g. `#FF000033`; optional; default is `#FF000033` (translucent red); `SHAPE`/`EXTRUDE` only
-- `sorting` - the marker-set's order in the map's layer menu (lower sorts first); optional; default is `0`
-- `toggleable` - whether the marker-set can be hidden/shown by a player at all; optional; default is `true`
-- `depthTest` - whether terrain can occlude the marker (set `false` to keep an underground trail/region visible through terrain); optional; default is `true`; `LINE`/`SHAPE`/`EXTRUDE` only
-- `cssClasses` - a list of CSS classes added to the marker element, for styling via BlueMap's `custom.css`; optional; default is an empty list; `POI` only
-- `allowPlayerColors` - lets a player set the marker's colour by dyeing one of its member signs (right-clicking it with a dye item), instead of an admin editing `lineColor`/`fillColor`; among the marker's current members, the earliest-placed member with a non-dyed (non-black) colour wins, re-evaluated on every membership/dye change; only the hue comes from the dye, the alpha is still taken from `lineColor`/`fillColor`; optional; default is `false`; `LINE`/`SHAPE`/`EXTRUDE` only. **Note:** an undyed sign and a sign dyed black look identical to Minecraft, so a black dye can never win - dyeing a member black has no visible effect and the group falls back to `lineColor`/`fillColor` as if nothing were dyed.
-
-Setting a field on a group type it doesn't apply to (e.g. `icon` on a `LINE`/`SHAPE`/`EXTRUDE` group, `fillColor` on a
-`POI`/`LINE` group, `depthTest` on a `POI` group, `allowPlayerColors` on a `POI` group, or `cssClasses` on a
-`LINE`/`SHAPE`/`EXTRUDE` group) is not an error; the plugin logs a warning and ignores the field.
-
-## Examples
-
-```json
-{
-  "markerGroups": [
-    {
-      "prefix": "[poi]",
-      "name": "Points of Interest"
-    },
-    {
-      "prefix": "[store]",
-      "name": "Stores",
-      "icon": "assets/store.png"
-    },
-    {
-      "prefix": "\\[[vV][iI][lL][lL][aA][gG][eE]\\]",
-      "matchType": "REGEX",
-      "name": "Villages"
-    },
-    {
-      "prefix": "[trail]",
-      "name": "Trails",
-      "type": "LINE",
-      "lineWidth": 3,
-      "lineColor": "#00A2FFFF",
-      "allowPlayerColors": true
-    },
-    {
-      "prefix": "[region]",
-      "name": "Regions",
-      "type": "SHAPE",
-      "lineWidth": 2,
-      "lineColor": "#FFA500FF",
-      "fillColor": "#FFA50040",
-      "allowPlayerColors": true
-    },
-    {
-      "prefix": "[building]",
-      "name": "Buildings",
-      "type": "EXTRUDE",
-      "lineWidth": 2,
-      "lineColor": "#4682B4FF",
-      "fillColor": "#4682B440",
-      "allowPlayerColors": true
-    }
-  ]
-}
-```
-
-This example configuration creates 6 marker groups: one for `[poi]` signs, one for `[store]` signs, one for signs
-where the prefix is a regex match for villages (e.g. `[Village]` or `[VILLAGE]`), one for `[trail]` signs, one for
-`[region]` signs, and one for `[building]` signs.
-
-## Troubleshooting
-
-- **Editing a marker group's prefix (especially a `REGEX` prefix) orphans existing signs.** On servers running a
-  version before this fix, changing a group's prefix text can make already-placed signs vanish from the map after
-  `/bluemap reload`, and they won't come back on their own. Re-edit the sign's text (even re-typing the same text)
-  or restart the server to fix it. Signs created or re-edited on a version that ships this fix self-heal
-  automatically on `/bluemap reload` - no manual fix needed going forward.
-- **Markers are hidden on maps whose `render-mask` excludes them.** A sign's marker only shows up on a given
-  BlueMap map if the sign's position is inside that map's own `render-mask` (configured in
-  `plugins/BlueMap/maps/<id>.conf`) - e.g. a nether-roof map with `min-y: 127` won't show markers for signs placed
-  below y=127. A map with no `render-mask` is unaffected. **After upgrading to a version with this fix, run
-  `/bluemap reload` once** to sweep away any markers that were already showing on a map outside its render bounds -
-  a plain server restart alone does not trigger this sweep.
-
-The `[poi]` and `Villages` marker groups use the default POI icon, while the `[store]` marker group uses a custom icon
-located at `assets/store.png`.
-
-Signs with the `[poi]` prefix will be displayed in the "Points of Interest" marker group. Signs with the `[store]`
-prefix will be displayed in the "Stores" marker group. Signs that match the villages regex will be displayed in the
-'Villages' marker group. Signs with the `[trail]` prefix, sharing the same description line, will be connected in
-placement order into a line in the "Trails" marker group once 2 or more such signs exist. Signs with the `[region]`
-prefix, sharing the same description line, will be connected in placement order into a filled polygon in the
-"Regions" marker group once 3 or more such signs exist. Signs with the `[building]` prefix, sharing the same
-description line, will be connected in placement order into a solid volume in the "Buildings" marker group once 3
-or more such signs exist, spanning from the lowest sign's height up to the tallest sign's height (or 1 block tall if
-all members share the same height).
