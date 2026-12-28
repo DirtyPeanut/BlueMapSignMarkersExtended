@@ -24,6 +24,7 @@ import java.nio.file.Path;
 import java.util.*;
 
 public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listener {
+    private SignDisplay display;
     private Path storage;
     private org.bukkit.NamespacedKey identityKey;
     private final Set<SignEntryKey> placed = new HashSet<>();
@@ -52,6 +53,11 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         storage = folder.resolve("signs");
         SignProvider.loadSigns(storage, folder.resolve("signs.json").toString());
         plugins.registerEvents(this, this);
+        var config = com.tpwalke2.bluemapsignmarkers.config.ConfigManager.get();
+        if (config.hideMarkerMetadata()) {
+            display = new SignDisplay(this, config);
+            plugins.registerEvents(display, this);
+        }
         for (var world : getServer().getWorlds()) {
             for (var chunk : world.getLoadedChunks()) SafeCall.run("scan loaded chunk", () -> scan(chunk));
         }
@@ -121,6 +127,7 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
     }
 
     private void reconcile(Sign sign, SignEntry raw, boolean replacement) {
+        if (display != null) display.index(sign, raw);
         var previous = SignManager.find(raw.key());
         var pdc = sign.getPersistentDataContainer();
         var type = org.bukkit.persistence.PersistentDataType.STRING;
@@ -199,14 +206,14 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         schedule(event.getBlock(), PlayerIds.UNKNOWN);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void unload(ChunkUnloadEvent event) {
-        if (pending.isEmpty()) return;
         var chunk = event.getChunk();
         var dimension = chunk.getWorld().getKey().toString();
         var keys = pending.keySet().stream().filter(key -> key.parentMap().equals(dimension)
                 && (key.x() >> 4) == chunk.getX() && (key.z() >> 4) == chunk.getZ()).toList();
         for (var key : keys) refresh(key, pending.remove(key));
+        if (display != null) display.unload(chunk);
     }
 
     private void flush() {
@@ -218,6 +225,7 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
 
     private void tick() {
         flush();
+        if (display != null) display.tick();
         // Catch indirect removals, explosions and edits made outside normal player events.
         if (!sweep.hasNext()) {
             if (getServer().getCurrentTick() % 100 != 0) return;
@@ -234,8 +242,9 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
             if (world == null || !world.isChunkLoaded(key.x() >> 4, key.z() >> 4)) return;
             if (world.getBlockAt(key.x(), key.y(), key.z()).getState() instanceof Sign sign) {
                 reconcile(sign, SignHelper.createSignEntry(sign, editor), replacement);
-            } else if (SignManager.find(key) != null) {
-                SignManager.remove(key);
+            } else {
+                if (display != null) display.forget(world, key);
+                if (SignManager.find(key) != null) SignManager.remove(key);
             }
         });
     }

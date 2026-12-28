@@ -151,7 +151,8 @@ public class ConfigProvider {
 
             return new BMSMConfigV2(markerGroups, resolveShutdownAwaitSeconds(result.getShutdownAwaitSeconds()),
                     result.dynamicCategories(), result.itemIcons(), result.showIconButton(), result.reservedCategories(),
-                    dynamicSorting(result.dynamicCategorySorting()), alphabetical(result.sortDynamicCategoriesAlphabetically()));
+                    dynamicSorting(result.dynamicCategorySorting()), alphabetical(result.sortDynamicCategoriesAlphabetically()),
+                    result.hideMarkerMetadata(), result.centerVisibleText(), result.displayOnlyTags());
 
         } catch (Exception e) {
             LOGGER.error("Failed to load config:", e);

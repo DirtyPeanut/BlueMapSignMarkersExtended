@@ -26,6 +26,9 @@ Here's what you get on a new server. The generated file may list more settings. 
     {"prefix": "[poi]", "name": "Points of Interest"}
   ],
   "dynamicCategories": false,
+  "hideMarkerMetadata": false,
+  "centerVisibleText": true,
+  "displayOnlyTags": [],
   "dynamicCategorySorting": 100,
   "sortDynamicCategoriesAlphabetically": true,
   "reservedCategories": [],
@@ -39,6 +42,9 @@ Here's what you get on a new server. The generated file may list more settings. 
 | --- | --- | --- |
 | `markerGroups` | One `[poi]` group | Ordered list of [static groups](#static-groups). An empty array disables static matches. |
 | `dynamicCategories` | `false` | Accept player-defined tags after checking static groups. |
+| `hideMarkerMetadata` | `false` | Hide recognized tags and known pin icon codes on signs in the world. |
+| `centerVisibleText` | `true` | Center the remaining lines vertically when hiding tags. Set to false to leave the text on its original lines. |
+| `displayOnlyTags` | `[]` | Extra first lines to hide, such as `["[Base]"]`. Matches the whole line, ignoring case. This creates no map markers. |
 | `dynamicCategorySorting` | `100` | Integer priority for the first player-created layer. Lower numbers appear first. |
 | `sortDynamicCategoriesAlphabetically` | `true` | Sort player-created layers A to Z on each map. Set to `false` to give them all the same priority. |
 | `reservedCategories` | `[]` | Names without brackets to exclude while dynamic categories are enabled. See the example below. |
@@ -70,6 +76,14 @@ To upgrade without losing existing groups, keep your current `markerGroups` and 
 - Other signs use the first matching static group on the first nonempty line of a side. If none matches, the parser tries a complete typed tag. A broad static regex can capture typed tags.
 
 If a player uses `[Pin:Farm]` and `[Area:farm]`, both show up under **Farm**. See [how players draw routes and boundaries](player-guide.md#draw-a-route-or-boundary). The plugin uses a 3-pixel stroke (`#2DACEAFF`) and fill `#2DACEA44` where applicable. Players can dye dynamic geometry. Static group settings apply only to their own groups.
+
+## In-game sign text
+
+Set `hideMarkerMetadata` to `true` in BMSM-Core.json and restart Paper. Existing signs work too. Paper sends a copy of each marked side to players and shows the saved text when they edit it. This works with regular and hanging signs. No client mod is required.
+
+With centering on, one line goes on line 2, two go on lines 2 and 3, and three go on lines 1 through 3. Blank lines between words stay in place. A sign with just a tag and a valid icon looks blank. Unknown item codes stay visible. Codes may briefly show while a chunk or the icon list loads.
+
+Use `displayOnlyTags` for signs managed by another plugin. Only the matching first line is hidden. The other plugin still reads the original sign. This is cosmetic. Other plugins and map layers can still show the saved text.
 
 ## Layer order
 

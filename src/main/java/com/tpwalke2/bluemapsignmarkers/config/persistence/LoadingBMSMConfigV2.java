@@ -11,6 +11,19 @@ public final class LoadingBMSMConfigV2 {
     public JsonElement dynamicCategorySorting() { return dynamicCategorySorting; }
     public JsonElement sortDynamicCategoriesAlphabetically() { return sortDynamicCategoriesAlphabetically; }
 
+    private JsonElement hideMarkerMetadata;
+    private JsonElement centerVisibleText;
+    private JsonElement displayOnlyTags;
+    public boolean hideMarkerMetadata() { return enabled(hideMarkerMetadata); }
+    public boolean centerVisibleText() {
+        return !(centerVisibleText instanceof JsonPrimitive flag && flag.isBoolean()) || flag.getAsBoolean();
+    }
+    public java.util.List<String> displayOnlyTags() {
+        if (!(displayOnlyTags instanceof com.google.gson.JsonArray tags)) return java.util.List.of();
+        return tags.asList().stream().filter(tag -> tag instanceof JsonPrimitive p && p.isString())
+                .map(JsonElement::getAsString).map(String::strip).filter(tag -> !tag.isEmpty()).distinct().toList();
+    }
+
     private JsonElement dynamicCategories;
     private JsonElement itemIcons;
     private JsonElement showIconButton = new JsonPrimitive(true);

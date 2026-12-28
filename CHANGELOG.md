@@ -6,6 +6,8 @@ This is the first Paper version in this fork. It runs on Paper 26.3 with Java 25
 
 ### For players
 
+- Servers can hide tags and icon codes on signs. Open the sign to edit the original lines.
+
 - **Pick your own icon.** Put `:carrot:` below the tag on your farm sign. Click **Sign icons** on BlueMap or type `/signmarkers icons` in Minecraft to find more.
 - **Make your own map layers** if your server allows it. You can share a layer with other players without connecting their routes to yours.
 - **Click a pin to read the sign.** The bubble expands beside the icon. Each line stays on one line and the tip still points to the sign.

@@ -40,7 +40,7 @@ public class SignLinesParser {
 
     private final List<MarkerGroup> markerGroups;
 
-    private static final Pattern ICON = Pattern.compile(":([A-Za-z0-9_]+):");
+    static final Pattern ICON = Pattern.compile(":([A-Za-z0-9_]+):");
     private final DynamicCategories dynamic;
     private final boolean icons;
 
@@ -114,7 +114,7 @@ public class SignLinesParser {
         return new SignLinesParseResult(result.prefix(), label, result.detail(), icon);
     }
 
-    private static String trimLine(String line) {
+    static String trimLine(String line) {
         return INVISIBLE_WHITESPACE_AT_EDGES.matcher(line).replaceAll("");
     }
 

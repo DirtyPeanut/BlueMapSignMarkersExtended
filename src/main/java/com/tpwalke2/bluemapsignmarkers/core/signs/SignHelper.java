@@ -21,7 +21,7 @@ public final class SignHelper {
                 lines(front), lines(back), dye(front), dye(back));
     }
 
-    private static String[] lines(SignSide side) {
+    static String[] lines(SignSide side) {
         return side.lines().stream().map(PlainTextComponentSerializer.plainText()::serialize).toArray(String[]::new);
     }
 
