@@ -13,6 +13,12 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 public final class ItemIcons {
     private static volatile Set<String> ids = Set.of();
     private static Path pack;
+    private static String siteName = "BlueMap Sign Markers";
+
+    public static void setSiteName(String name) {
+        if (name != null && !name.isBlank()) siteName = name.strip()
+                .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
 
     private ItemIcons() {}
 
@@ -72,7 +78,10 @@ public final class ItemIcons {
         for (String file : List.of("icons.html", "icons.css", "icons.js")) {
             try (var stream = ItemIcons.class.getResourceAsStream("/reference/" + file)) {
                 if (stream == null) throw new IOException("Missing page resource " + file);
-                write(dir.resolve(file), stream.readAllBytes());
+                var bytes = stream.readAllBytes();
+                if (file.equals("icons.html"))
+                    bytes = new String(bytes, UTF_8).replace("BlueMap Sign Markers", siteName).getBytes(UTF_8);
+                write(dir.resolve(file), bytes);
             }
         }
     }

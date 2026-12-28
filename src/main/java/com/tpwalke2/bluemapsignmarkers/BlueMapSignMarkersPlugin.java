@@ -37,6 +37,7 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         BlueMapAPIConnector.setMapsConfigDir(blueMap.getDataFolder().toPath().resolve("maps"));
         getServer().getWorlds().forEach(this::register);
         try {
+            ItemIcons.setSiteName(getConfig().getString("reference-site-name"));
             ItemIcons.load(folder);
         } catch (Exception ex) {
             getLogger().warning("Item icons unavailable, using default pins: " + ex);
