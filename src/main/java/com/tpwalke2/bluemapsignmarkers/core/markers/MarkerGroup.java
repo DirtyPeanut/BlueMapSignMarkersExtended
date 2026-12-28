@@ -39,6 +39,18 @@ public record MarkerGroup(
         cssClasses = List.copyOf(Objects.requireNonNull(cssClasses, "cssClasses"));
     }
 
+    public MarkerGroup withItem(String item) {
+        return new MarkerGroup(prefix, matchType, type, name, "signmarkers/items/" + item + ".png",
+                16, 16, defaultHidden, minDistance, maxDistance, lineWidth, lineColor, fillColor,
+                sorting, toggleable, depthTest, cssClasses, allowPlayerColors);
+    }
+
+    public boolean dynamic() { return prefix.startsWith("@bmsm/"); }
+
+    public String layerId() {
+        return dynamic() ? "bmsm-category-" + prefix.substring(prefix.lastIndexOf('/') + 1).replace(' ', '_') : name;
+    }
+
     public static final MarkerGroup DEFAULT_POI_GROUP = new MarkerGroup(
             "[poi]",
             MarkerGroupMatchType.STARTS_WITH,

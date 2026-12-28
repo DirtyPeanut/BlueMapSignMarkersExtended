@@ -4,6 +4,7 @@ package com.tpwalke2.bluemapsignmarkers.core.markers;
 // ExtrudeMarkerIdentifier), differing only by a hardcoded id-prefix string in getId().
 public record MultiPointMarkerIdentifier(String kind, String label, MarkerSetIdentifier parentSet) implements DispatchedMarkerIdentifier {
     public String getId() {
-        return kind + ":" + label;
+        var group = parentSet.markerGroup();
+        return kind + ":" + (group.dynamic() ? group.prefix() + ":" : "") + label;
     }
 }

@@ -4,3 +4,7 @@ version: '${version}'
 api-version: '${api}'
 depend: [BlueMap]
 description: Create BlueMap markers from signs and hanging signs.
+commands:
+  signmarkers:
+    description: Browse available sign icons
+    usage: /signmarkers icons

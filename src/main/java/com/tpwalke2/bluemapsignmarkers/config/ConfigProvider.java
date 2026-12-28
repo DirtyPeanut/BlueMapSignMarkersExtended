@@ -148,7 +148,8 @@ public class ConfigProvider {
 
             validateMarkerGroups(markerGroups);
 
-            return new BMSMConfigV2(markerGroups, resolveShutdownAwaitSeconds(result.getShutdownAwaitSeconds()));
+            return new BMSMConfigV2(markerGroups, resolveShutdownAwaitSeconds(result.getShutdownAwaitSeconds()),
+                    result.dynamicCategories(), result.itemIcons(), result.reservedCategories());
 
         } catch (Exception e) {
             LOGGER.error("Failed to load config:", e);

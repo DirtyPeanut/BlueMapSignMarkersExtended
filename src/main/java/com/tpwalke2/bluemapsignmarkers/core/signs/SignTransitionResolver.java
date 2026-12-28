@@ -54,11 +54,15 @@ public class SignTransitionResolver {
         }
 
         var group = prefixGroupMap.get(prefix);
+        if (group == null) group = DynamicCategories.resolve(prefix);
         if (group == null) {
             LOGGER.warn("No marker group configured for prefix {}, skipping: {}", prefix, entry);
             return null;
         }
 
+        var side = entry.frontText().prefix() != null ? entry.frontText() : entry.backText();
+        if (group.type() == MarkerGroupType.POI && ItemIcons.contains(side.icon()))
+            group = group.withItem(side.icon());
         return new Representation(group, label, detail, dye);
     }
 
@@ -97,6 +101,9 @@ public class SignTransitionResolver {
 
         if (oldType == MarkerGroupType.POI && newType == MarkerGroupType.POI) {
             if (oldRep.group().prefix().equals(newRep.group().prefix())) {
+                if (!Objects.equals(oldRep.group().icon(), newRep.group().icon()))
+                    return actionFactory.createAddPOIAction(key.x(), key.y(), key.z(), key.parentMap(),
+                            newRep.label(), newRep.detail(), newRep.group());
                 var unchanged = oldRep.label().equals(newRep.label()) && oldRep.detail().equals(newRep.detail());
                 if (unchanged) {
                     return isReload
@@ -155,6 +162,7 @@ public class SignTransitionResolver {
     // "present" and recompute the old multi-point marker instead of retiring it. See
     // agent-context/reviews/review-2026-08-20.md.
     private static boolean groupIdentityObsolete(Representation rep, Map<String, MarkerGroup> currentPrefixGroupMap) {
+        if (rep.group().dynamic()) return false;
         var currentGroup = currentPrefixGroupMap.get(rep.group().prefix());
         return currentGroup == null || !currentGroup.equals(rep.group());
     }

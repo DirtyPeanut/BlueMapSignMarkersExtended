@@ -5,6 +5,22 @@ import com.tpwalke2.bluemapsignmarkers.core.markers.MarkerGroup;
 public final class BMSMConfigV2 {
     public static final int DEFAULT_SHUTDOWN_AWAIT_SECONDS = 5;
 
+    private boolean dynamicCategories;
+    private boolean itemIcons;
+    private java.util.List<String> reservedCategories = java.util.List.of();
+
+    public boolean dynamicCategories() { return dynamicCategories; }
+    public boolean itemIcons() { return itemIcons; }
+    public java.util.List<String> reservedCategories() { return reservedCategories; }
+
+    public BMSMConfigV2(MarkerGroup[] groups, int timeout, boolean dynamic, boolean icons,
+                        java.util.List<String> reserved) {
+        this(groups, timeout);
+        dynamicCategories = dynamic;
+        itemIcons = icons;
+        reservedCategories = java.util.List.copyOf(reserved);
+    }
+
     public BMSMConfigV2() {}
 
     public BMSMConfigV2(MarkerGroup[] markerGroups) {

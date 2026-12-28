@@ -78,7 +78,14 @@ public class BlueMapAPIConnector {
     // Pairs a cached MarkerSet with the real BlueMapMap id it came from - markerSetsCache used to
     // flatten this to a bare List<MarkerSet>, losing per-map identity that render-bounds gating
     // needs at apply-time.
-    private record MappedMarkerSet(String mapId, MarkerSet markerSet) {}
+    private record MappedMarkerSet(String mapId, MarkerSet markerSet, BlueMapMap map, String dynamicId) {
+        void syncVisibility() {
+            if (dynamicId == null) return;
+            // An edit can remove and add in the same layer in one transition.
+            if (markerSet.getMarkers().isEmpty()) map.getMarkerSets().remove(dynamicId, markerSet);
+            else map.getMarkerSets().putIfAbsent(dynamicId, markerSet);
+        }
+    }
 
     public BlueMapAPIConnector() {
         resetQueue();
@@ -246,6 +253,7 @@ public class BlueMapAPIConnector {
             } else {
                 markers.remove(markerIdentifier.getId());
             }
+            decision.getKey().syncVisibility();
         });
     }
 
@@ -261,7 +269,10 @@ public class BlueMapAPIConnector {
         }
 
         LOGGER.debug("Marker sets found.");
-        return () -> markerSets.get().forEach(mapped -> effect.accept(mapped.markerSet().getMarkers()));
+        return () -> markerSets.get().forEach(mapped -> {
+            effect.accept(mapped.markerSet().getMarkers());
+            mapped.syncVisibility();
+        });
     }
 
     private boolean isInsideRenderBounds(String mapId, List<LinePoint> points) {
@@ -376,6 +387,11 @@ public class BlueMapAPIConnector {
         }
 
         markerActionQueue.process();
+        try {
+            com.tpwalke2.bluemapsignmarkers.core.signs.ItemIcons.publish(api);
+        } catch (Exception ex) {
+            LOGGER.error("Could not publish icon reference", ex);
+        }
     }
 
     private void onDisable(BlueMapAPI api) {
@@ -396,10 +412,12 @@ public class BlueMapAPIConnector {
 
         var markerSetsToReturn = new ArrayList<MappedMarkerSet>();
 
+        var group = markerSetIdentifier.markerGroup();
+        String id = group.layerId();
         maps.get().forEach(blueMapMap -> {
             var markerSet = blueMapMap
                     .getMarkerSets()
-                    .get(markerSetIdentifier.markerGroup().name());
+                    .get(id);
             if (markerSet == null) {
                 markerSet = MarkerSet
                         .builder()
@@ -408,18 +426,19 @@ public class BlueMapAPIConnector {
                         .sorting(markerSetIdentifier.markerGroup().sorting())
                         .toggleable(markerSetIdentifier.markerGroup().toggleable())
                         .build();
-                blueMapMap.getMarkerSets().putIfAbsent(markerSetIdentifier.markerGroup().name(), markerSet);
+                blueMapMap.getMarkerSets().putIfAbsent(id, markerSet);
             } else {
                 markerSet.setLabel(markerSetIdentifier.markerGroup().name());
                 markerSet.setDefaultHidden(markerSetIdentifier.markerGroup().defaultHidden());
                 markerSet.setSorting(markerSetIdentifier.markerGroup().sorting());
                 markerSet.setToggleable(markerSetIdentifier.markerGroup().toggleable());
             }
-            markerSetsToReturn.add(new MappedMarkerSet(blueMapMap.getId(), markerSet));
+            markerSetsToReturn.add(new MappedMarkerSet(blueMapMap.getId(), markerSet, blueMapMap, group.dynamic() ? id : null));
         });
 
         LOGGER.debug("Caching marker set: {}", markerSetIdentifier);
-        markerSetsCache.putIfAbsent(markerSetIdentifier, markerSetsToReturn);
+        if (!group.dynamic() && (group.icon() == null || !group.icon().startsWith("signmarkers/items/")))
+            markerSetsCache.putIfAbsent(markerSetIdentifier, markerSetsToReturn);
 
         return Optional.of(markerSetsToReturn);
     }

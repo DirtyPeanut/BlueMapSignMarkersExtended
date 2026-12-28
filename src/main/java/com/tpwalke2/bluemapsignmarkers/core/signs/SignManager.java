@@ -56,6 +56,10 @@ public class SignManager implements IResetHandler {
         getInstance();
     }
 
+    public static SignLinesParseResult preview(String[] lines) {
+        return getInstance().runtimeConfig.parser().parse(lines);
+    }
+
     public static SignEntry find(SignEntryKey key) {
         return getInstance().signCache.get(key);
     }
@@ -86,11 +90,12 @@ public class SignManager implements IResetHandler {
     }
 
     private static RuntimeConfig buildRuntimeConfig() {
-        var groups = ConfigManager.get().getMarkerGroups();
+        var config = ConfigManager.get();
+        var groups = config.getMarkerGroups();
         return new RuntimeConfig(
                 buildPrefixGroupMap(groups),
                 new ActionFactory(new MarkerSetIdentifierCollection()),
-                new SignLinesParser(Arrays.asList(groups)));
+                new SignLinesParser(Arrays.asList(groups), config.dynamicCategories(), config.itemIcons(), config.reservedCategories()));
     }
 
     private static Map<String, MarkerGroup> buildPrefixGroupMap(MarkerGroup[] groups) {
@@ -126,10 +131,14 @@ public class SignManager implements IResetHandler {
         // server was stopped would compute newRep as null from the stale cached parse and get discarded
         // before its raw text is ever checked against the new config - orphaning its marker on restart
         // instead of self-healing. See agent-context/plans/stale-prefix-orphaned-signs-fix.md.
-        signEntry = safeReparseFromRawLines(signEntry, config.parser());
-
         var key = signEntry.key();
         var existing = signCache.get(key);
+        if (existing != null && PlayerIds.UNKNOWN.equals(signEntry.playerId())) {
+            signEntry = new SignEntry(key, existing.playerId(), signEntry.frontText(), signEntry.backText(),
+                    signEntry.createdAtMillis(), signEntry.frontRawLines(), signEntry.backRawLines(),
+                    signEntry.frontDye(), signEntry.backDye());
+        }
+        signEntry = safeReparseFromRawLines(signEntry, config.parser());
 
         var oldRep = SignTransitionResolver.computeRepresentation(existing, prefixGroupMap);
         var newRep = SignTransitionResolver.computeRepresentation(signEntry, prefixGroupMap);
@@ -314,6 +323,11 @@ public class SignManager implements IResetHandler {
 
         var freshFront = parser.parse(entry.frontRawLines());
         var freshBack = parser.parse(entry.backRawLines());
-        return entry.withParsedText(freshFront, freshBack);
+        if (parser.reserved(entry.frontRawLines()) || parser.reserved(entry.backRawLines())) {
+            var empty = new SignLinesParseResult(null, "", "");
+            return entry.withParsedText(empty, empty);
+        }
+        return entry.withParsedText(DynamicCategories.owned(freshFront, entry.playerId()),
+                DynamicCategories.owned(freshBack, entry.playerId()));
     }
 }

@@ -70,6 +70,76 @@ class PaperLifecycleTest {
         assertTrue(ready.getAsBoolean());
     }
 
+    private static SignEntry pin(String icon) {
+        return new SignEntry(new SignEntryKey(1, 65, 1, "example:custom"), PlayerIds.UNKNOWN, null, null, 1,
+                new String[]{"[Pin:Market]", icon, "Fresh"}, new String[]{""}, "BLACK", "BLACK");
+    }
+
+    @Test
+    void dynamicLifecycle(@TempDir Path dir) throws Exception {
+        ConfigProvider.setDataFolder(dir);
+        var settings = dir.resolve("BMSM-Core.json");
+        Files.writeString(settings, """
+            {"markerGroups":[],"dynamicCategories":true,"itemIcons":true,"reservedCategories":["Home"]}
+            """);
+        ConfigManager.reload();
+        try (var zip = new java.util.zip.ZipOutputStream(Files.newOutputStream(dir.resolve("item-icons.zip")))) {
+            for (String name : List.of("items.json", "atlas.png", "carrot.png", "bread.png")) {
+                zip.putNextEntry(new java.util.zip.ZipEntry(name));
+                zip.write(name.endsWith("json") ? "[\"bread\",\"carrot\"]".getBytes() : new byte[]{1});
+                zip.closeEntry();
+            }
+        }
+        ItemIcons.load(dir);
+        ItemIcons.publish(dir.resolve("web"));
+        assertTrue(Files.exists(dir.resolve("web/signmarkers/icons.html")));
+        assertTrue(Files.exists(dir.resolve("web/signmarkers/items/carrot.png")));
+        assertFalse(ItemIcons.contains("pick"));
+        BlueMapAPIConnector.setMapsConfigDir(dir);
+        BlueMapAPIConnector.registerWorld("example:custom", "custom_world");
+        var api = new Maps();
+        api.enable();
+        try {
+            String id = "bmsm-category-market";
+            for (String item : List.of("carrot", "bread", "pick", "bread")) {
+                SignManager.addOrUpdate(pin(":" + item + ":"));
+                await(() -> {
+                    var layer = api.sets.get(id);
+                    if (layer == null) return false;
+                    var marker = layer.getMarkers().get("x1_y65_z1");
+                    if (!(marker instanceof de.bluecolored.bluemap.api.markers.POIMarker poi)) return false;
+                    return item.equals("pick") ? !String.valueOf(poi.getIconAddress()).contains("signmarkers/")
+                            : ("signmarkers/items/" + item + ".png").equals(poi.getIconAddress());
+                });
+            }
+            api.disable();
+            api.sets.clear();
+            api.enable();
+            await(() -> api.sets.containsKey(id) && !api.sets.get(id).getMarkers().isEmpty());
+            SignManager.remove(pin("").key());
+            await(() -> !api.sets.containsKey(id));
+            for (String type : List.of("Line", "Area", "Volume")) {
+                var keys = new ArrayList<SignEntryKey>();
+                for (int i = 0; i < 3; i++) {
+                    var key = new SignEntryKey(i, 75 + i, i*i, "example:custom");
+                    keys.add(key);
+                    SignManager.addOrUpdate(new SignEntry(key, "00000000-0000-0000-0000-000000000001", null, null, i,
+                            new String[]{"[" + type + ":Market]", "Main"}, new String[]{""}, "RED", "BLACK"));
+                }
+                await(() -> api.sets.containsKey(id) && !api.sets.get(id).getMarkers().isEmpty());
+                keys.forEach(SignManager::remove);
+                await(() -> !api.sets.containsKey(id));
+            }
+        } finally {
+            SignManager.stop();
+            api.disable();
+            Files.delete(dir.resolve("item-icons.zip"));
+            Files.writeString(settings, "{}");
+            ConfigManager.reload();
+            ItemIcons.load(dir);
+        }
+    }
+
     @Test
     void backSideDyeReloadAndRestart(@TempDir Path dir) throws Exception {
         ConfigProvider.setDataFolder(dir);

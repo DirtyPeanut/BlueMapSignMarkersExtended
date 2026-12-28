@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign icons · BlueMap Sign Markers</title>
+<link rel="stylesheet" href="icons.css"><script src="icons.js" defer></script>
+</head>
+<body><main>
+<header><a href="../"><span aria-hidden="true">←</span> Back to map</a><strong>BlueMap Sign Markers</strong></header>
+<section class="intro"><div>
+<h1>Sign icons</h1>
+<p>Select an item to copy its code. Put it anywhere below the pin tag on your sign. Only the first code sets the icon.</p>
+</div>
+<figure aria-label="Example sign"><pre>[Pin:Farm]
+:carrot:
+Community Farm
+Please replant</pre></figure></section>
+<div class="filters">
+<label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+<input id="query" type="search" autocomplete="off" aria-label="Search item IDs" placeholder="Search items, e.g. red bed"></label>
+<div class="bar"><output id="count">Loading icons…</output><label><input id="short" type="checkbox"> Short codes only</label></div></div>
+<div id="results"></div><p id="empty" hidden>No matching icons. Try a shorter search.</p>
+<footer>Short codes have up to 10 characters including colons. Sign width depends on the letters and sign type. Long codes may not fit.</footer>
+<div id="notice" role="status"></div>
+</main></body></html>

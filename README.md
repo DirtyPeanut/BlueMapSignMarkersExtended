@@ -13,7 +13,7 @@ BlueMap. Leave the sources JAR out. Restart Paper. No client mod is required.
 The plugin discovers matching signs in loaded chunks on startup and as chunks
 load. Check prefixes before exposing a public map. Any player who can edit a
 sign can publish a matching marker. Use your server's protection plugin for
-edit restrictions. Matching labels within a group and world are shared across players.
+edit restrictions. Static groups share labels across players. Dynamic routes and regions group by creator.
 
 Configuration lives in `plugins/BlueMapSignMarkers/BMSM-Core.json`. Use
 `/bluemap reload` after edits. The private `signs/` folder holds region files
@@ -23,6 +23,70 @@ the config and the contents of the old world's marker storage directory into
 the corresponding locations. Dimension keys must match. For a legacy single
 file, put `signs.json` beside the config **only on a fresh installation**.
 The importer takes precedence over region files and renames the source after verification.
+
+## Player-defined layers and icon codes
+
+Both options default to off. For dynamic markers only, use this BMSM-Core.json.
+
+```json
+{
+  "markerGroups": [],
+  "dynamicCategories": true,
+  "reservedCategories": [],
+  "itemIcons": true,
+  "shutdownAwaitSeconds": 5
+}
+```
+
+Static groups can coexist and match first. Reserve category names used by other plugins
+by adding them to `reservedCategories`. A reserved first-line tag on either side
+also excludes that sign. Use the first nonempty line for a typed tag.
+
+| Sign tag | Minimum signs | Effect |
+| --- | ---: | --- |
+| `[Pin:Farm]` | 1 | One pin per sign |
+| `[Line:Rail]` | 2 | Follow placement order |
+| `[Area:Park]` | 3 | Draw the perimeter in placement order |
+| `[Volume:Mine]` | 3 | Extrude between the lowest and highest points |
+
+Replace the category with 1–32 ASCII letters, digits, spaces or hyphens, starting
+with a letter or digit. The entire tag has to fit on one line. Category matching
+ignores case and repeated spaces. Blank or ordinary bracketed tags create no
+dynamic layer. Layers appear with the first visible marker and disappear when empty.
+
+Name each route or region on the next line. Repeat the same tag and exact name
+at every point in the same world. Dye a member sign to color it. Different players
+can use the same layer without connecting their routes. The creator controls text
+edits on dynamic signs. This does not protect blocks from breaking. Signs discovered
+without an editor share the unknown owner until edited.
+
+```text
+[Pin:Farm]
+:carrot:
+Community Farm
+Please replant
+```
+
+On pins the first `:item_id:` after the tag selects a 32px icon. It can share a
+line with other text. Tokens are omitted from the map text. Names ignore case
+and use the full vanilla ID without a namespace. There are no aliases. Unknown
+IDs use the default marker and warn the editor. Remove the token to reset.
+Sign widths vary and some long IDs will not fit.
+
+### Install the independent icon pack
+
+Use Python 3.10+ with Pillow and NumPy on a machine with a local Java Edition
+26.3 client JAR. Run `python tools/build_icons.py /path/to/client.jar item-icons.zip`.
+Place the resulting ZIP in `plugins/BlueMapSignMarkers/` before starting Paper.
+Keep the archive intact. Restart after replacing it. No artwork is bundled in
+the source or plugin JAR. Conditional and animated items use representative
+frames and some entity models are simplified.
+
+The plugin publishes item PNGs and a searchable page at `/signmarkers/icons.html`
+under BlueMap's web root. For a clickable `/signmarkers icons` response, set
+`icon-reference-url` in the plugin's separate `config.yml` to the full public
+page URL. Without a URL the command shows the relative path. Published files
+remain in the web root if the plugin is removed.
 
 ## Build and verify
 

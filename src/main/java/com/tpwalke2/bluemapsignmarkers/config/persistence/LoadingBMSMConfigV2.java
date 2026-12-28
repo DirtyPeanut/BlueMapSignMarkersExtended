@@ -6,6 +6,17 @@ import com.tpwalke2.bluemapsignmarkers.config.models.BMSMConfigV2;
 import com.tpwalke2.bluemapsignmarkers.core.markers.MarkerGroup;
 
 public final class LoadingBMSMConfigV2 {
+    private JsonElement dynamicCategories;
+    private JsonElement itemIcons;
+    private java.util.List<String> reservedCategories = java.util.List.of();
+
+    private static boolean enabled(JsonElement value) {
+        return value instanceof JsonPrimitive flag && flag.isBoolean() && flag.getAsBoolean();
+    }
+    public boolean dynamicCategories() { return enabled(dynamicCategories); }
+    public boolean itemIcons() { return enabled(itemIcons); }
+    public java.util.List<String> reservedCategories() { return reservedCategories; }
+
     public LoadingBMSMConfigV2() {
     }
 

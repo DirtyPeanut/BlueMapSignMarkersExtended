@@ -20,6 +20,9 @@ public class MarkerSetIdentifierCollection {
         // Keyed by lowercased mapId so map-id matching stays case-insensitive; the cached identifier itself
         // still carries whichever casing was passed in on its first call for this combo (deliberate - see
         // spec.md's "No action" section on finding #60).
+        // Player-created categories and icons should not grow the static group cache.
+        if (markerGroup.dynamic() || (markerGroup.icon() != null && markerGroup.icon().startsWith("signmarkers/items/")))
+            return new MarkerSetIdentifier(mapId, markerGroup);
         return identifiers.computeIfAbsent(
                 new Key(mapId.toLowerCase(Locale.ROOT), markerGroup),
                 k -> new MarkerSetIdentifier(mapId, markerGroup));

@@ -7,6 +7,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Locale;
+import com.tpwalke2.bluemapsignmarkers.core.markers.MarkerGroupType;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -38,7 +40,17 @@ public class SignLinesParser {
 
     private final List<MarkerGroup> markerGroups;
 
+    private static final Pattern ICON = Pattern.compile(":([A-Za-z0-9_]+):");
+    private final DynamicCategories dynamic;
+    private final boolean icons;
+
     public SignLinesParser(List<MarkerGroup> markerGroups) {
+        this(markerGroups, false, false, List.of());
+    }
+
+    SignLinesParser(List<MarkerGroup> markerGroups, boolean enabled, boolean icons, List<String> reserved) {
+        this.dynamic = enabled ? new DynamicCategories(reserved) : null;
+        this.icons = icons;
         this.markerGroups = markerGroups.stream()
                 .filter(SignLinesParser::hasValidPrefix)
                 .toList();
@@ -65,8 +77,13 @@ public class SignLinesParser {
         }
     }
 
+    boolean reserved(String[] lines) {
+        return dynamic != null && lines.length > 0 && lines[0] != null && dynamic.reserved(trimLine(lines[0]));
+    }
+
     public SignLinesParseResult parse(String[] lines) {
         var state = ParseStates.START;
+        String icon = null;
 
         var context = new ParsingContext();
 
@@ -75,13 +92,26 @@ public class SignLinesParser {
             if (state == ParseStates.START) {
                 state = processStartState(line, context, markerGroups);
             } else if (state == ParseStates.HAS_MARKER_TYPE) {
+                if (icons && context.getMarkerGroup().type() == MarkerGroupType.POI) {
+                    var token = ICON.matcher(line);
+                    if (token.find()) {
+                        if (icon == null) icon = token.group(1).toLowerCase(Locale.ROOT);
+                        line = trimLine(token.replaceAll(""));
+                    }
+                }
                 processHasMarkerType(line, context);
             }
         }
 
-        return state == ParseStates.INVALID
-                ? new SignLinesParseResult(null, "", "")
-                : context.buildResult();
+        var result = context.buildResult();
+        if (result.prefix() == null) return result;
+        String label = result.label();
+        if (label.isEmpty() && context.getMarkerGroup().dynamic()) {
+            if (context.getMarkerGroup().type() != MarkerGroupType.POI)
+                return new SignLinesParseResult(null, "", "");
+            label = context.getMarkerGroup().name();
+        }
+        return new SignLinesParseResult(result.prefix(), label, result.detail(), icon);
     }
 
     private static String trimLine(String line) {
@@ -97,7 +127,7 @@ public class SignLinesParser {
         return line.substring(0, end);
     }
 
-    private static ParseStates processStartState(
+    private ParseStates processStartState(
             String line,
             ParsingContext context,
             List<MarkerGroup> markerGroups) {
@@ -106,6 +136,14 @@ public class SignLinesParser {
         }
 
         context.setMarkerGroup(getMarkerGroup(line, markerGroups));
+        if (context.getMarkerGroup() == null && dynamic != null) {
+            var group = DynamicCategories.resolve(dynamic.prefix(line));
+            if (group != null) {
+                context.setMarkerGroup(group);
+                context.setLabel("");
+                return ParseStates.HAS_MARKER_TYPE;
+            }
+        }
         if (context.getMarkerGroup() == null) {
             return ParseStates.INVALID;
         }
