@@ -27,9 +27,14 @@ public class RegionShardedSignEntryWriter {
     // the same success/failure by re-partitioning and re-stating every file, which can drift from what
     // actually happened here - see LegacySignFileMigrator).
     public static boolean write(Path storageRoot, List<SignEntry> signEntries, Gson gson) {
+        return write(storageRoot, signEntries, gson, Set.of());
+    }
+
+    static boolean write(Path storageRoot, List<SignEntry> signEntries, Gson gson, Set<Path> protectedFiles) {
+        if (protectedFiles.contains(storageRoot)) return false;
         var partitions = SignRegionPartitioner.partition(signEntries);
 
-        var writtenFiles = new HashSet<Path>();
+        var writtenFiles = new HashSet<>(protectedFiles);
         var hadWriteFailures = false;
 
         for (var partition : partitions.entrySet()) {
@@ -42,6 +47,7 @@ public class RegionShardedSignEntryWriter {
                 continue;
             }
 
+            if (protectedFiles.contains(filePath)) continue;
             if (writeRegionFile(filePath, partition.getValue(), gson)) {
                 writtenFiles.add(filePath);
             } else {
@@ -55,7 +61,7 @@ public class RegionShardedSignEntryWriter {
             LOGGER.warn("One or more region files failed to write; skipping stale-file quarantine under {}", storageRoot);
         }
 
-        return !hadWriteFailures;
+        return !hadWriteFailures && protectedFiles.isEmpty();
     }
 
     // Writes via a temp file in the same directory, then an atomic move into place (same pattern as

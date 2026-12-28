@@ -100,7 +100,8 @@ public class SignTransitionResolver {
         var newType = newRep.group().type();
 
         if (oldType == MarkerGroupType.POI && newType == MarkerGroupType.POI) {
-            if (oldRep.group().prefix().equals(newRep.group().prefix())) {
+            if (oldRep.group().prefix().equals(newRep.group().prefix())
+                    && oldRep.group().layerId().equals(newRep.group().layerId())) {
                 if (!Objects.equals(oldRep.group().icon(), newRep.group().icon()))
                     return actionFactory.createAddPOIAction(key.x(), key.y(), key.z(), key.parentMap(),
                             newRep.label(), newRep.detail(), newRep.group());
@@ -221,7 +222,8 @@ public class SignTransitionResolver {
             return actionFactory.createSetMultiPointAction(parentMap, rep.group(), rep.label(), rep.detail(), toPoints(members), colors.lineColor(), hasFill(kind) ? colors.fillColor() : null, false);
         }
 
-        if (members.size() == minMembers - 1) {
+        // A reload can retire every point at once, skipping the one-below threshold.
+        if (members.size() == minMembers - 1 || rep.group().dynamic()) {
             return actionFactory.createRemoveMultiPointAction(parentMap, rep.group(), rep.label());
         }
 

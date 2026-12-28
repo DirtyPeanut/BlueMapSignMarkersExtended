@@ -36,20 +36,29 @@ final class VanillaIcons {
                     .map(n -> n.substring(0, n.length()-5)).sorted().toList();
             if (names.isEmpty() || names.size() > 10000) throw new IOException("Invalid vanilla item catalog");
             var atlas = image(COLUMNS*SIZE, Math.ceilDiv(names.size(), COLUMNS)*SIZE);
-            for (int i = 0; i < names.size(); i++) {
+            var rendered = new ArrayList<String>();
+            var log = org.slf4j.LoggerFactory.getLogger(VanillaIcons.class);
+            for (var id : names) {
                 if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
-                var id = names.get(i);
+                BufferedImage icon;
                 try {
-                    var icon = renderer.render(id);
-                    paste(atlas, icon, i%COLUMNS*SIZE, i/COLUMNS*SIZE, SIZE, SIZE);
-                    png(zip, id+".png", icon);
+                    icon = renderer.render(id);
+                } catch (InterruptedIOException interrupted) {
+                    throw interrupted;
                 } catch (RuntimeException | IOException e) {
-                    throw new IOException("Cannot render " + id + ": " + e.getMessage(), e);
+                    log.warn("Skipping unsupported item {}: {}", id, e.toString());
+                    continue;
                 }
+                // Keep output failures fatal. Only the model reader may skip an item.
+                int index = rendered.size();
+                paste(atlas, icon, index%COLUMNS*SIZE, index/COLUMNS*SIZE, SIZE, SIZE);
+                png(zip, id+".png", icon);
+                rendered.add(id);
             }
-            png(zip, "atlas.png", atlas);
+            if (rendered.isEmpty()) throw new IOException("No renderable vanilla items");
+            png(zip, "atlas.png", atlas.getSubimage(0, 0, COLUMNS*SIZE, Math.ceilDiv(rendered.size(), COLUMNS)*SIZE));
             zip.putNextEntry(new ZipEntry("items.json"));
-            zip.write(new Gson().toJson(names).getBytes(UTF_8));
+            zip.write(new Gson().toJson(rendered).getBytes(UTF_8));
             zip.closeEntry();
         }
     }

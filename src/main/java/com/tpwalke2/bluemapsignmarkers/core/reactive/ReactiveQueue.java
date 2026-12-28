@@ -350,7 +350,8 @@ public class ReactiveQueue<T> {
     // permanently retired rather than self-healing (see finding #2, plans/codebase-review-2026-07-11.md).
     private synchronized ExecutorService getExecutor() {
         if (executor == null && !shutdownRequested) {
-            executor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
+            // Preparation and mutation must run in submission order, even on a cold mask cache.
+            executor = Executors.newSingleThreadExecutor();
         }
 
         return executor;

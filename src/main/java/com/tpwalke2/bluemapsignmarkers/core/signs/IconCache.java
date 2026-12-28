@@ -9,7 +9,7 @@ import java.util.zip.ZipInputStream;
 
 /** Uses BlueMap's cached client as data only. Never executes client code or downloads assets. */
 record IconCache(Path folder, Path blueMap, String version) {
-    private static final String RENDERER = "v1";
+    private static final String RENDERER = "v2";
     private static final Pattern DATA = Pattern.compile(
             "^\\s*\"?data\"?\\s*[:=]\\s*(?:\"((?:\\\\.|[^\"\\\\])*)\"|([^#,\\s]+))");
 

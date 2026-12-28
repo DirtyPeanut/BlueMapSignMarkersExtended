@@ -23,6 +23,8 @@ import java.util.function.Supplier;
 
 public class SignManager implements IResetHandler {
     private static volatile SignManager instance;
+    private static final java.util.concurrent.atomic.AtomicLong changes = new java.util.concurrent.atomic.AtomicLong();
+    public static long revision() { return changes.get(); }
     private static final Object mutex = new Object();
 
     private static SignManager getInstance() {
@@ -155,28 +157,13 @@ public class SignManager implements IResetHandler {
         // instead of self-healing. See agent-context/plans/stale-prefix-orphaned-signs-fix.md.
         var key = signEntry.key();
         var existing = signCache.get(key);
-        if (existing != null && PlayerIds.UNKNOWN.equals(signEntry.playerId())) {
-            signEntry = new SignEntry(key, existing.playerId(), signEntry.frontText(), signEntry.backText(),
-                    signEntry.createdAtMillis(), signEntry.frontRawLines(), signEntry.backRawLines(),
-                    signEntry.frontDye(), signEntry.backDye());
+        if (existing != null && signEntry.instanceId() == null && existing.instanceId() == null) {
+            var actor = PlayerIds.UNKNOWN.equals(signEntry.playerId()) ? existing.playerId() : signEntry.playerId();
+            signEntry = signEntry.identity(actor, existing.createdAtMillis(), null);
         }
-        signEntry = safeReparseFromRawLines(signEntry, config.parser());
-
+        var mergedEntry = safeReparseFromRawLines(signEntry, config.parser());
         var oldRep = SignTransitionResolver.computeRepresentation(existing, prefixGroupMap);
-        var newRep = SignTransitionResolver.computeRepresentation(signEntry, prefixGroupMap);
-
-        var mergedEntry = existing == null
-                ? signEntry
-                : new SignEntry(
-                        key,
-                        PlayerIds.UNKNOWN.equals(signEntry.playerId()) ? existing.playerId() : signEntry.playerId(),
-                        signEntry.frontText(),
-                        signEntry.backText(),
-                        existing.createdAtMillis(),
-                        signEntry.frontRawLines(),
-                        signEntry.backRawLines(),
-                        signEntry.frontDye(),
-                        signEntry.backDye());
+        var newRep = SignTransitionResolver.computeRepresentation(mergedEntry, prefixGroupMap);
 
         // Reconciliation must retain unchanged raw text even while a group is disabled.
         // A later BlueMap reload may bring that group back without any sign edit.
@@ -194,11 +181,13 @@ public class SignManager implements IResetHandler {
             }
         }
 
+        changes.incrementAndGet();
         dispatchTransition(this::getAllSigns, key, oldRep, newRep, actionFactory, false, prefixGroupMap);
     }
 
     private synchronized void removeByKey(SignEntryKey key) {
         var removed = signCache.remove(key);
+        if (removed != null) changes.incrementAndGet();
 
         if (removed == null) {
             LOGGER.debug("No sign found for key: {}", key);
@@ -241,28 +230,8 @@ public class SignManager implements IResetHandler {
         reloadConfig();
     }
 
-    // Only the config swap + phase 1 reparse run under the monitor (same one addOrUpdateSign/removeByKey
-    // use) - see the phase 1/phase 2 split below. That's the minimum needed to keep IResetHandler.reset()
-    // (which can fire on any thread, not necessarily the server thread) from racing a live edit: a sign
-    // landing mid-swap-or-reparse could otherwise get clobbered by a stale dispatch, or a sign removed
-    // mid-reparse could be silently re-added. Phase 2 - the expensive part, an O(n) membership
-    // filter/sort per LINE/SHAPE/EXTRUDE sign, O(n^2) total across a reload - runs unlocked, so it no
-    // longer blocks every concurrent sign edit/removal from the mixins for the reload's full duration (see
-    // .scratch/concurrency-pass-2026-09/issues/05-signmanager-reloadconfig-lock-contention.md). A sign
-    // edited concurrently during phase 2 is not clobbered: phase 2 reads `signCache` fresh (never mutated
-    // by phase 2 itself) for both its own transitions and LINE/SHAPE/EXTRUDE membership resolution, so it
-    // can only race a concurrent edit's own independent dispatch for the same key or the same line/shape -
-    // both are best-effort idempotent set/remove actions applied through ReactiveQueue, which already gives
-    // no cross-dispatch ordering guarantee (see dispatchTransition), so this doesn't introduce a new class
-    // of risk, only widens an existing one to a rarer window.
-    //
-    // signCache/chunkIndex are deliberately NOT cleared here (unlike a naive clear-and-replay): a marker's
-    // id can be content-keyed (a LINE marker's id is "line:" + label) rather than position-keyed, so a
-    // config change that flips a group's type between POI and LINE would otherwise leave the old id's
-    // marker orphaned in BlueMap's MarkerSet forever, since a replayed add only ever adds under the new id
-    // and nothing ever explicitly removes the old one. Diffing each sign's representation under the old vs.
-    // new config and running that pair through the same transition table as a live edit dispatches an
-    // explicit leave-effect for the old representation whenever it differs, so no id is ever left behind.
+    // Reparse as a batch, then read and enqueue each transition under the edit lock.
+    // Serial dispatch alone cannot order a stale snapshot taken before a concurrent removal.
     private void reloadConfig() {
         LOGGER.info("Reloading marker group configuration...");
 
@@ -304,20 +273,15 @@ public class SignManager implements IResetHandler {
             }
         }
 
-        // Phase 2: dispatch each entry's transition. Deliberately unlocked - see the method comment above.
-        // allSignsSupplier reads signCache live (via this::getAllSigns) rather than a snapshot frozen at
-        // the end of phase 1: a snapshot can go stale mid-phase-2 when a sign is concurrently
-        // added/removed/edited (e.g. removeByKey dropping a line's other member), and LINE/SHAPE/EXTRUDE
-        // membership resolution (LineGroupResolver.members et al.) would then recompute a marker against
-        // membership that no longer matches signCache - e.g. resurrecting a line member that a concurrent
-        // removeByKey had just independently dispatched a remove for. Reading live costs an extra
-        // signCache.values() copy per multi-point dispatch instead of one snapshot copy for the whole
-        // phase, but that's the same cost every live sign edit already pays via dispatchTransition.
         for (var keyAndOldRep : oldReps.entrySet()) {
-            var key = keyAndOldRep.getKey();
-            var current = signCache.get(key);
-            var newRep = current == null ? null : SignTransitionResolver.computeRepresentation(current, newConfig.prefixGroupMap());
-            dispatchTransition(this::getAllSigns, key, keyAndOldRep.getValue(), newRep, newConfig.actionFactory(), true, newConfig.prefixGroupMap());
+            synchronized (this) {
+                if (runtimeConfig != newConfig) return;
+                var key = keyAndOldRep.getKey();
+                var current = signCache.get(key);
+                var newRep = SignTransitionResolver.computeRepresentation(current, newConfig.prefixGroupMap());
+                dispatchTransition(this::getAllSigns, key, keyAndOldRep.getValue(), newRep,
+                        newConfig.actionFactory(), true, newConfig.prefixGroupMap());
+            }
         }
     }
 
@@ -349,7 +313,13 @@ public class SignManager implements IResetHandler {
             var empty = new SignLinesParseResult(null, "", "");
             return entry.withParsedText(empty, empty);
         }
-        return entry.withParsedText(DynamicCategories.owned(freshFront, entry.playerId()),
-                DynamicCategories.owned(freshBack, entry.playerId()));
+        // Unknown editors cannot safely share a route. Keep each point isolated until claimed.
+        String owner = entry.playerId();
+        if (owner == null || !owner.matches("[0-9a-f-]{36}")) {
+            owner = java.util.UUID.nameUUIDFromBytes(("unclaimed:" + entry.key())
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+        }
+        return entry.withParsedText(DynamicCategories.owned(freshFront, owner),
+                DynamicCategories.owned(freshBack, owner));
     }
 }

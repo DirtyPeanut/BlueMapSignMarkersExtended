@@ -25,6 +25,10 @@ import java.util.*;
 
 public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listener {
     private Path storage;
+    private org.bukkit.NamespacedKey identityKey;
+    private final Set<SignEntryKey> placed = new HashSet<>();
+    private final Object saveLock = new Object();
+    private boolean stopping;
     private final Map<SignEntryKey, String> pending = new LinkedHashMap<>();
     private Iterator<SignEntry> sweep = Collections.emptyIterator();
 
@@ -32,6 +36,8 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
     public void onEnable() {
         var folder = getDataFolder().toPath();
         ConfigProvider.setDataFolder(folder);
+        identityKey = new org.bukkit.NamespacedKey(this, "marker_identity");
+        stopping = false;
         var plugins = getServer().getPluginManager();
         var blueMap = Objects.requireNonNull(plugins.getPlugin("BlueMap"));
         BlueMapAPIConnector.setMapsConfigDir(blueMap.getDataFolder().toPath().resolve("maps"));
@@ -50,10 +56,16 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
             for (var chunk : world.getLoadedChunks()) SafeCall.run("scan loaded chunk", () -> scan(chunk));
         }
         getServer().getScheduler().runTaskTimer(this, this::tick, 1, 1);
+        getServer().getScheduler().runTaskTimerAsynchronously(this, () -> {
+            synchronized (saveLock) {
+                if (!stopping) SignProvider.checkpoint(storage);
+            }
+        }, 1200, 1200);
     }
 
     @Override
     public void onDisable() {
+        synchronized (saveLock) { stopping = true; }
         ItemIcons.stop();
         if (storage == null) return;
         try {
@@ -98,14 +110,35 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         var world = chunk.getWorld();
         var missing = new HashSet<>(SignManager.getKeysInChunk(
                 world.getKey().toString(), chunk.getX(), chunk.getZ()));
-        for (var state : chunk.getTileEntities(BlueMapSignMarkersPlugin::isSign, false)) {
+        for (var state : chunk.getTileEntities(BlueMapSignMarkersPlugin::isSign, true)) {
             if (state instanceof Sign sign) {
                 var entry = SignHelper.createSignEntry(sign, PlayerIds.UNKNOWN);
                 missing.remove(entry.key());
-                SignManager.addOrUpdate(entry);
+                reconcile(sign, entry, false);
             }
         }
         missing.forEach(SignManager::remove);
+    }
+
+    private void reconcile(Sign sign, SignEntry raw, boolean replacement) {
+        var previous = SignManager.find(raw.key());
+        var pdc = sign.getPersistentDataContainer();
+        var type = org.bukkit.persistence.PersistentDataType.STRING;
+        var saved = pdc.get(identityKey, type);
+        if (saved == null && previous == null && SignManager.preview(raw.frontRawLines()).prefix() == null
+                && SignManager.preview(raw.backRawLines()).prefix() == null) return;
+        var identified = SignIdentity.resolve(raw, previous, saved, replacement);
+        SignManager.addOrUpdate(identified);
+        var current = SignManager.find(raw.key());
+        if (current == null) {
+            if (saved == null || (!replacement && SignIdentity.hasDynamicTag(raw))) return;
+            pdc.remove(identityKey);
+        } else {
+            var encoded = SignIdentity.encode(current);
+            if (encoded.equals(saved)) return;
+            pdc.set(identityKey, type, encoded);
+        }
+        if (!sign.update(false, false)) getLogger().warning("Could not save sign identity at " + raw.key());
     }
 
     private static boolean isSign(Block block) {
@@ -124,7 +157,7 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         var block = event.getBlock();
         var key = new SignEntryKey(block.getX(), block.getY(), block.getZ(), block.getWorld().getKey().toString());
         var entry = SignManager.find(key);
-        if (entry == null || PlayerIds.UNKNOWN.equals(entry.playerId())) return;
+        if (placed.contains(key) || entry == null || PlayerIds.UNKNOWN.equals(entry.playerId())) return;
         String prefix = SignEntryHelper.getPrefix(entry);
         if (prefix != null && prefix.startsWith("@bmsm/") && !event.getPlayer().getUniqueId().toString().equals(entry.playerId())) {
             event.setCancelled(true);
@@ -150,7 +183,10 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void place(BlockPlaceEvent event) {
-        schedule(event.getBlockPlaced(), event.getPlayer().getUniqueId().toString());
+        var block = event.getBlockPlaced();
+        if (!isSign(block)) return;
+        placed.add(new SignEntryKey(block.getX(), block.getY(), block.getZ(), block.getWorld().getKey().toString()));
+        schedule(block, event.getPlayer().getUniqueId().toString());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -193,10 +229,11 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
 
     private void refresh(SignEntryKey key, String editor) {
         SafeCall.run("refresh sign", () -> {
+            boolean replacement = placed.remove(key);
             var world = getServer().getWorld(org.bukkit.NamespacedKey.fromString(key.parentMap()));
             if (world == null || !world.isChunkLoaded(key.x() >> 4, key.z() >> 4)) return;
-            if (world.getBlockAt(key.x(), key.y(), key.z()).getState(false) instanceof Sign sign) {
-                SignManager.addOrUpdate(SignHelper.createSignEntry(sign, editor));
+            if (world.getBlockAt(key.x(), key.y(), key.z()).getState() instanceof Sign sign) {
+                reconcile(sign, SignHelper.createSignEntry(sign, editor), replacement);
             } else if (SignManager.find(key) != null) {
                 SignManager.remove(key);
             }

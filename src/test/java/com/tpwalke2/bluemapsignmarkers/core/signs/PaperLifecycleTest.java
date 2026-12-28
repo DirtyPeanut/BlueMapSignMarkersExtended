@@ -150,6 +150,119 @@ class PaperLifecycleTest {
         }
     }
 
+    private static SignEntry point(int x, String tag, String owner) {
+        return new SignEntry(new SignEntryKey(x,65,x*x,"example:custom"), owner, null, null, 1000+x,
+                new String[]{tag,"Local"}, new String[]{""}, "BLACK","BLACK");
+    }
+
+    @Test
+    void orderedRemovalAndRetainedMapReload(@TempDir Path dir) throws Exception {
+        ConfigProvider.setDataFolder(dir);
+        var settings = dir.resolve("BMSM-Core.json");
+        var initial = """
+            {"markerGroups":[{"prefix":"[poi]","name":"Old"}],"dynamicCategories":true,"reservedCategories":[]}
+            """;
+        Files.writeString(settings, initial);
+        ConfigManager.reload();
+        BlueMapAPIConnector.setMapsConfigDir(dir);
+        BlueMapAPIConnector.registerWorld("example:custom","custom_world");
+        var api = new Maps();
+        String owner = UUID.randomUUID().toString();
+        api.enable();
+        try {
+            for (int i=0; i<100; i++) {
+                var p = point(i,"[Pin:Shop]",owner);
+                SignManager.addOrUpdate(p);
+                SignManager.remove(p.key());
+            }
+            for (int x=1;x<=2;x++) SignManager.addOrUpdate(point(x,"[Line:Rail]",owner));
+            SignManager.addOrUpdate(point(3,"[poi]",owner));
+            await(() -> api.roof.containsKey("Old") && !api.roof.get("Old").getMarkers().isEmpty());
+            for (var sets : List.of(api.sets,api.roof)) {
+                assertFalse(sets.containsKey("bmsm-category-shop"));
+                var ids = sets.get("bmsm-category-rail").getMarkers().keySet();
+                assertEquals(1, ids.size());
+                assertFalse(ids.iterator().next().contains(owner));
+            }
+            api.disable();
+            Files.writeString(settings, initial.replace("Old","New").replace("[]","[\"Rail\"]"));
+            api.enable();
+            await(() -> api.roof.containsKey("New") && !api.roof.get("New").getMarkers().isEmpty()
+                    && !api.roof.containsKey("bmsm-category-rail"));
+            for (var sets : List.of(api.sets,api.roof)) {
+                assertTrue(sets.get("Old").getMarkers().isEmpty());
+                assertFalse(sets.containsKey("bmsm-category-rail"));
+                assertEquals(1,sets.get("New").getMarkers().size());
+            }
+        } finally {
+            SignManager.stop();
+            api.disable();
+        }
+    }
+
+    @Test
+    void identitySurvivesMissingRegistryButNotBlockReplacement() {
+        String owner = UUID.randomUUID().toString();
+        var placed = SignIdentity.resolve(point(1,"[Line:Rail]",owner),null,null,true);
+        var scan = point(1,"[Line:Rail]",PlayerIds.UNKNOWN).identity(PlayerIds.UNKNOWN,98765,null);
+        var recovered = SignIdentity.resolve(scan,null,SignIdentity.encode(placed),false);
+        assertEquals(placed,recovered);
+        var dormant = new SignEntry(scan.key(),UUID.randomUUID().toString(),null,null,12345,
+                scan.frontRawLines(),new String[]{"[Home]"},"BLACK","BLACK");
+        assertTrue(SignIdentity.hasDynamicTag(dormant));
+        assertEquals(owner,SignIdentity.resolve(dormant,null,SignIdentity.encode(placed),false).playerId());
+        var replaced = SignIdentity.resolve(scan,placed,null,false);
+        assertNotEquals(placed.instanceId(),replaced.instanceId());
+        assertEquals(PlayerIds.UNKNOWN,replaced.playerId());
+        assertEquals(98765,replaced.createdAtMillis());
+        var parser = new SignLinesParser(List.of(),true,true,List.of());
+        var other = point(2,"[Line:Rail]",PlayerIds.UNKNOWN);
+        assertNotEquals(SignManager.reparseFromRawLines(scan,parser).frontText().prefix(),
+                SignManager.reparseFromRawLines(other,parser).frontText().prefix());
+        var second = point(1,"[Line:Rail]",UUID.randomUUID().toString());
+        assertEquals(second.playerId(),SignIdentity.resolve(second,placed,SignIdentity.encode(placed),true).playerId());
+    }
+
+    @Test
+    void failedRegionRemainsRecoverableDuringCheckpoint(@TempDir Path dir) throws Exception {
+        ConfigProvider.setDataFolder(dir);
+        Files.writeString(dir.resolve("BMSM-Core.json"),"{\"dynamicCategories\":true}");
+        ConfigManager.reload();
+        var store = dir.resolve("signs");
+        var legacy = dir.resolve("signs.json").toString();
+        String owner = UUID.randomUUID().toString();
+        try {
+            SignProvider.loadSigns(store,legacy);
+            for (int x=1;x<=2;x++) SignManager.addOrUpdate(point(x,"[Line:Rail]",owner));
+            SignProvider.checkpoint(store);
+            SignManager.stop();
+            Path source;
+            try (var files=Files.walk(store)) {
+                source=files.filter(Files::isRegularFile).findFirst().orElseThrow();
+            }
+            String whole=Files.readString(source);
+            String damaged=whole.substring(0,whole.length()-1);
+            Files.writeString(source,damaged);
+            SignProvider.loadSigns(store,legacy);
+            SignManager.addOrUpdate(point(1,"[Line:Rail]",PlayerIds.UNKNOWN));
+            SignManager.addOrUpdate(point(30,"[Pin:Town]",owner));
+            SignProvider.checkpoint(store);
+            SignProvider.saveSigns(store);
+            assertEquals(damaged,Files.readString(source));
+            try (var files=Files.list(source.getParent())) {
+                assertEquals(damaged,Files.readString(files.filter(p->p.toString().endsWith(".recovery"))
+                        .findFirst().orElseThrow()));
+            }
+            SignManager.stop();
+            Files.writeString(source,whole);
+            SignProvider.loadSigns(store,legacy);
+            assertEquals(3,SignManager.getAll().size());
+            assertTrue(SignManager.getAll().stream().allMatch(s -> owner.equals(s.playerId())));
+        } finally {
+            SignManager.stop();
+        }
+    }
+
     @Test
     void dynamicLifecycle(@TempDir Path dir) throws Exception {
         ConfigProvider.setDataFolder(dir);

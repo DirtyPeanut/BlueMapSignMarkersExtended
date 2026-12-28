@@ -35,6 +35,23 @@ class IconCacheTest {
     }
 
     @Test
+    void unsupportedModelDoesNotShiftAtlasOrAbortCatalog(@TempDir Path dir) throws Exception {
+        client(dir);
+        var cache = new IconCache(dir,dir,"26.3");
+        try (var archive=FileSystems.newFileSystem(cache.client())) {
+            Files.writeString(archive.getPath("/assets/minecraft/items/aaa.json"),"""
+                    {"model":{"type":"minecraft:future_item"}}
+                    """);
+        }
+        var pack=cache.prepare();
+        assertEquals(Set.of("carrot"),ItemIcons.validate(pack));
+        try (var zip=new java.util.zip.ZipFile(pack.toFile())) {
+            assertNull(zip.getEntry("aaa.png"));
+            assertEquals(0xffee8800, ImageIO.read(zip.getInputStream(zip.getEntry("atlas.png"))).getRGB(0,0));
+        }
+    }
+
+    @Test
     void reuseRepairAndOverride(@TempDir Path dir) throws Exception {
         var cache = new IconCache(dir,dir,"26.3");
         assertEquals(Path.of("bluemap/minecraft-client-26.3.jar"),cache.client());

@@ -62,7 +62,16 @@ Name each route or region on the next line. Repeat the same tag and exact name
 at every point in the same world. Dye a member sign to color it. Different players
 can use the same layer without connecting their routes. The creator controls text
 edits on dynamic signs. This does not protect blocks from breaking. Signs discovered
-without an editor share the unknown owner until edited.
+without a known editor use isolated geometry until their owner edits them.
+
+Paper stores the creator, creation time and a block identifier on the sign.
+Keep world files and the private registry together when restoring backups.
+Public dynamic route and region IDs omit creator UUIDs. Dirty registry snapshots
+are saved asynchronously every 1,200 ticks and again during a clean shutdown.
+When a region cannot be read, the plugin protects its original file from writes
+and attempts a separate `.recovery` copy. Check the log, restore the affected
+file while stopped and restart to resume saving that region. An incomplete
+directory scan suspends registry writes until a successful restart.
 
 ```text
 [Pin:Farm]
@@ -94,7 +103,7 @@ after the client becomes available. No client artwork ships in this plugin.
 An optional `plugins/BlueMapSignMarkers/item-icons.zip` overrides generation.
 Remove that file and reload BlueMap to switch back to automatic icons.
 Animated and conditional models use representative frames and some entity models
-are simplified. The script in `tools/` is an optional offline reference renderer.
+are simplified. Unsupported models are logged and skipped individually. The script in `tools/` is an optional offline reference renderer.
 
 The plugin publishes item PNGs and a searchable page at `/signmarkers/icons.html`
 under BlueMap's web root. A **Sign icons** button opens the reference in a new tab.

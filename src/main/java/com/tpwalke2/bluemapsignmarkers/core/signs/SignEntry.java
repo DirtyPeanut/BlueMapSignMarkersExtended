@@ -19,14 +19,28 @@ public record SignEntry(
         String[] frontRawLines,
         String[] backRawLines,
         String frontDye,
-        String backDye) {
+        String backDye,
+        String instanceId) {
+
+    // Pre-token region files and Fabric imports have no instance ID.
+    public SignEntry(SignEntryKey key, String playerId, SignLinesParseResult frontText,
+                     SignLinesParseResult backText, long createdAtMillis, String[] frontRawLines,
+                     String[] backRawLines, String frontDye, String backDye) {
+        this(key, playerId, frontText, backText, createdAtMillis, frontRawLines, backRawLines,
+                frontDye, backDye, null);
+    }
+
+    public SignEntry identity(String actor, long created, String token) {
+        return new SignEntry(key, actor, frontText, backText, created, frontRawLines, backRawLines,
+                frontDye, backDye, token);
+    }
 
     public SignEntry withKey(SignEntryKey key) {
-        return new SignEntry(key, playerId, frontText, backText, createdAtMillis, frontRawLines, backRawLines, frontDye, backDye);
+        return new SignEntry(key, playerId, frontText, backText, createdAtMillis, frontRawLines, backRawLines, frontDye, backDye, instanceId);
     }
 
     public SignEntry withParsedText(SignLinesParseResult frontText, SignLinesParseResult backText) {
-        return new SignEntry(key, playerId, frontText, backText, createdAtMillis, frontRawLines, backRawLines, frontDye, backDye);
+        return new SignEntry(key, playerId, frontText, backText, createdAtMillis, frontRawLines, backRawLines, frontDye, backDye, instanceId);
     }
 
     @Override
@@ -36,6 +50,7 @@ public record SignEntry(
 
         return Objects.equals(key, signEntry.key)
                 && Objects.equals(playerId, signEntry.playerId)
+                && Objects.equals(instanceId, signEntry.instanceId)
                 && Objects.equals(frontText, signEntry.frontText)
                 && Objects.equals(backText, signEntry.backText)
                 && createdAtMillis == signEntry.createdAtMillis
@@ -47,7 +62,7 @@ public record SignEntry(
 
     @Override
     public int hashCode() {
-        var result = Objects.hash(key, playerId, frontText, backText, createdAtMillis, frontDye, backDye);
+        var result = Objects.hash(key, instanceId, playerId, frontText, backText, createdAtMillis, frontDye, backDye);
         result = 31 * result + Arrays.hashCode(frontRawLines);
         result = 31 * result + Arrays.hashCode(backRawLines);
         return result;
