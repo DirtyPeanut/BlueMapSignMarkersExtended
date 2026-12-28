@@ -16,7 +16,7 @@ By default, signs hide marker tags and icon codes in game. Players see the full 
 
 You'll need **Paper 26.3 or 26.4.1**, **BlueMap 5.31 for Paper** and **Java 25**. We build with Paper 26.3 build 278. We also tested the same plugin on Paper 26.4.1 beta build 93 with BlueMap 5.31 and Java 25.
 
-1. Put `BlueMapSignMarkers-Paper-0.9.1.jar` in your server's `plugins/` folder alongside BlueMap. If you're [building it yourself](#build-and-verify), use the JAR in `build/libs/` and leave out the sources JAR.
+1. Remove the previous Sign Markers JAR if you're updating. Put the [Hangar download](https://hangar.papermc.io/DirtyPeanut/BlueMapSignMarkersExtended/versions/0.9.1) or the CurseForge download in `plugins/` alongside BlueMap. The filenames differ. Install only one. If you're [building it yourself](#build-and-verify), use the JAR in `build/libs/` and leave out the sources JAR.
 2. Restart Paper.
 3. Place a sign with `[poi]` on the first line and a name on the second. Look under **Menu > Markers > Points of Interest** on BlueMap.
 
