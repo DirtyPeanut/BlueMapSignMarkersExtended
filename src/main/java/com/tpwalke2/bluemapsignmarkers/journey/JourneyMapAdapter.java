@@ -26,6 +26,8 @@ public final class JourneyMapAdapter implements WaypointStore {
     private final Method createWaypoint, fromJson;
     private final Method getGuid, getModId, getCustomData, setCustomData, setGroupId;
     private final Method getName, getDescription, getDimension, getX, getY, getZ;
+    private final Method getIcon, setIcon, parseIdentifier;
+    private final Object defaultIcon;
     private final Method setName, setDescription, setDimension, setDimensions, setPos, setPersistent;
     private final Method getInstance, getHandler, broadcastGlobalScope;
     private final Method getPlayerData, getPlayer, disableWaypoint, setDirty, sendGlobalScope;
@@ -55,6 +57,12 @@ public final class JourneyMapAdapter implements WaypointStore {
         getX = waypoint.getMethod("getX");
         getY = waypoint.getMethod("getY");
         getZ = waypoint.getMethod("getZ");
+        getIcon = waypoint.getMethod("getIconIdentifier");
+        var identifier = getIcon.getReturnType();
+        setIcon = waypoint.getMethod("setIconIdentifier", identifier);
+        parseIdentifier = identifier.getMethod("parse", String.class);
+        defaultIcon = loader.loadClass("journeymap.common.waypoint.WaypointIcon")
+                .getField("DEFAULT_ICON_NORMAL").get(null);
         setName = waypoint.getMethod("setName", String.class);
         setDescription = waypoint.getMethod("setDescription", String.class);
         setDimension = waypoint.getMethod("setPrimaryDimension", String.class);
@@ -101,9 +109,11 @@ public final class JourneyMapAdapter implements WaypointStore {
         for (Object waypoint : (List<?>) list.invoke(api)) {
             var key = signKey(waypoint);
             if (key == null) continue;
+            var icon = getIcon.invoke(waypoint);
             var point = new Point(key, (String) getName.invoke(waypoint),
                     Objects.toString(getDescription.invoke(waypoint), ""), (String) getDimension.invoke(waypoint),
-                    (int) getX.invoke(waypoint), (int) getY.invoke(waypoint), (int) getZ.invoke(waypoint));
+                    (int) getX.invoke(waypoint), (int) getY.invoke(waypoint), (int) getZ.invoke(waypoint),
+                    icon == null || defaultIcon.equals(icon) ? null : icon.toString());
             result.add(new Existing((String) getGuid.invoke(waypoint), point));
         }
         return result;
@@ -120,8 +130,7 @@ public final class JourneyMapAdapter implements WaypointStore {
         }
         setGroupId.invoke(waypoint, GLOBAL_GROUP);
         setCustomData.invoke(waypoint, SIGN_KEY, guid + ":" + point.key());
-        setDescription.invoke(waypoint, point.description());
-        persist(waypoint, guid, point.key());
+        persist(waypoint, guid, point);
     }
 
     @Override
@@ -135,18 +144,19 @@ public final class JourneyMapAdapter implements WaypointStore {
         // JourneyMap's JSON round trip preserves the GUID without mutating stored data.
         var waypoint = fromJson.invoke(null, current.toString());
         setName.invoke(waypoint, point.name());
-        setDescription.invoke(waypoint, point.description());
         setPos.invoke(waypoint, point.x(), point.y(), point.z());
         setDimension.invoke(waypoint, point.dimension());
         setDimensions.invoke(waypoint, List.of(point.dimension()));
         setPersistent.invoke(waypoint, true);
-        persist(waypoint, guid, point.key());
+        persist(waypoint, guid, point);
     }
 
-    private void persist(Object waypoint, String guid, String key) throws Exception {
-        if (!guid.equals(getGuid.invoke(waypoint)) || !key.equals(signKey(waypoint))) {
+    private void persist(Object waypoint, String guid, Point point) throws Exception {
+        if (!guid.equals(getGuid.invoke(waypoint)) || !point.key().equals(signKey(waypoint))) {
             throw new IllegalStateException("JourneyMap did not preserve sign ownership");
         }
+        setDescription.invoke(waypoint, point.description());
+        setIcon.invoke(waypoint, point.icon() == null ? defaultIcon : parseIdentifier.invoke(null, point.icon()));
         save.invoke(api, waypoint);
         if (find.invoke(api, guid) != waypoint) {
             throw new IllegalStateException("JourneyMap declined a global waypoint change");

@@ -13,7 +13,9 @@ Please replant
 
 Look for the carrot on the map. The tip of the pin points to your sign. Click the pin to see the text next to the carrot. Click anywhere else on the map to close it.
 
-Using JourneyMap? If your server shares pins, open **Global** in the waypoint manager and turn on Community Farm. New pins start hidden unless your server owner changes that setting. You can turn each one on or off for yourself. Edit the sign to change the name for everyone or break it to remove the waypoint.
+Using JourneyMap? If your server shares pins, open **Global** in the waypoint manager and turn on Community Farm. Look for the carrot. New pins start hidden unless your server owner changes that setting. You can turn each one on or off for yourself.
+
+Edit the sign to change the name or icon for everyone. Try replacing `:carrot:` with `:wheat:`. If you remove the code or JourneyMap doesn't have that item icon, you'll see a regular waypoint in JourneyMap. Break the sign to remove the pin from both maps.
 
 ![A carrot beside Community Farm and Please replant on separate lines](images/pin.jpg)
 

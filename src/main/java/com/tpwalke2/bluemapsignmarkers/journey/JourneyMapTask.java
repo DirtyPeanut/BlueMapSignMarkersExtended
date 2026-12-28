@@ -1,5 +1,6 @@
 package com.tpwalke2.bluemapsignmarkers.journey;
 
+import com.tpwalke2.bluemapsignmarkers.core.signs.ItemIcons;
 import com.tpwalke2.bluemapsignmarkers.core.signs.SignManager;
 import de.bluecolored.bluemap.api.BlueMapAPI;
 import de.bluecolored.bluemap.api.markers.POIMarker;
@@ -50,9 +51,9 @@ public final class JourneyMapTask implements Runnable {
                     && (!enabled || (revision == now && --audit > 0))) return;
             var api = BlueMapAPI.getInstance();
             // Never reconcile a half-applied BlueMap batch as deleted waypoints.
-            if (enabled && (api.isEmpty() || !SignManager.publicationsSettled())) return;
+            if (enabled && (api.isEmpty() || ItemIcons.publishing() || !SignManager.publicationsSettled())) return;
             var desired = enabled ? published(api.orElseThrow()) : List.<WaypointStore.Point>of();
-            if (enabled && (!SignManager.publicationsSettled() || config != SignManager.activeConfig()
+            if (enabled && (ItemIcons.publishing() || !SignManager.publicationsSettled() || config != SignManager.activeConfig()
                     || now != SignManager.revision() || api.get() != BlueMapAPI.getInstance().orElse(null))) return;
             boolean changed = sync.apply(store, desired, () -> visibility.online(store));
             if (!changed && enabled && (!initialized || !active)) visibility.online(store);
@@ -91,14 +92,14 @@ public final class JourneyMapTask implements Runnable {
                 if (layer == null || !(layer.getMarkers().get(id) instanceof POIMarker poi)
                         || !poi.getStyleClasses().contains("bmsm-pin")
                         || !Objects.equals(poi.getLabel(), pin.label())) continue;
-                result.add(waypoint(pin, id));
+                result.add(waypoint(pin, id, ItemIcons.itemTexture(poi.getIconAddress())));
                 break;
             }
         }
         return result;
     }
 
-    static WaypointStore.Point waypoint(SignManager.Pin pin, String id) {
+    static WaypointStore.Point waypoint(SignManager.Pin pin, String id, String icon) {
         var key = pin.key();
         var label = singleLine(pin.label());
         var detail = singleLine(pin.detail());
@@ -110,7 +111,7 @@ public final class JourneyMapTask implements Runnable {
             detail = "";
         }
         return new WaypointStore.Point(key.parentMap() + ":" + id, label, detail,
-                key.parentMap(), key.x(), key.y(), key.z());
+                key.parentMap(), key.x(), key.y(), key.z(), icon);
     }
 
     private static String singleLine(String text) {

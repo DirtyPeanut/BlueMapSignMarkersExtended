@@ -1,5 +1,9 @@
 # What's new in BlueMap Sign Markers Extended
 
+## Unreleased
+
+JourneyMap now uses the item icon on your sign when it has a matching texture. Change `:carrot:` to `:wheat:` and the same waypoint updates. Remove the code to go back to a regular pin. Existing signs work without an edit.
+
 ## 0.9.1
 
 You can now [share sign pins as JourneyMap global waypoints](docs/configuration.md#journeymap). It's off by default. Edit the sign to rename the waypoint or break it to remove it.

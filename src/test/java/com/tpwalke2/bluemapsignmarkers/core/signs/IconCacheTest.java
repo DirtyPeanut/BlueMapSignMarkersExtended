@@ -35,6 +35,27 @@ class IconCacheTest {
     }
 
     @Test
+    void journeyMapOnlyUsesPublishedVanillaItemTextures(@TempDir Path dir) throws Exception {
+        client(dir);
+        var cache = new IconCache(dir, dir, "26.3");
+        try (var archive = FileSystems.newFileSystem(cache.client())) {
+            Files.writeString(archive.getPath("/assets/minecraft/items/stone.json"), "{}");
+            Files.createDirectories(archive.getPath("/assets/minecraft/textures/block"));
+            var carrot = archive.getPath("/assets/minecraft/textures/item/carrot.png");
+            Files.copy(carrot, archive.getPath("/assets/minecraft/textures/block/stone.png"));
+            Files.copy(carrot, archive.getPath("/assets/minecraft/textures/item/custom.png"));
+        }
+        var names = Set.of("stone", "carrot", "custom");
+        var textures = ItemIcons.itemTextures(cache, names);
+        assertEquals(java.util.Map.of("signmarkers/items/carrot.png", "minecraft:textures/item/carrot.png"), textures);
+        assertNull(textures.get("https://example.org/signmarkers/items/carrot.png"));
+        assertNull(textures.get("signmarkers/items/../carrot.png"));
+        assertTrue(ItemIcons.itemTextures(cache, Set.of("stone")).isEmpty());
+        Files.delete(cache.client());
+        assertTrue(ItemIcons.itemTextures(cache, names).isEmpty());
+    }
+
+    @Test
     void unsupportedModelDoesNotShiftAtlasOrAbortCatalog(@TempDir Path dir) throws Exception {
         client(dir);
         var cache = new IconCache(dir,dir,"26.3");

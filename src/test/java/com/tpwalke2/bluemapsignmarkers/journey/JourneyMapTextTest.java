@@ -8,7 +8,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class JourneyMapTextTest {
     private WaypointStore.Point point(String label, String detail) {
         var key = new SignEntryKey(1, 64, 3, "minecraft:overworld");
-        return JourneyMapTask.waypoint(new SignManager.Pin(key, "parks", "Parks", label, detail), "x1_y64_z3");
+        return JourneyMapTask.waypoint(new SignManager.Pin(key, "parks", "Parks", label, detail), "x1_y64_z3", null);
+    }
+
+    @Test void keepsItemIdentifierSeparateFromTheSignName() {
+        var key = new SignEntryKey(1, 64, 3, "minecraft:overworld");
+        var pin = new SignManager.Pin(key, "parks", "Parks", "Farm", "Farm");
+        var p = JourneyMapTask.waypoint(pin, "x1_y64_z3", "minecraft:textures/item/carrot.png");
+        assertEquals("minecraft:textures/item/carrot.png", p.icon());
+        assertEquals("Farm", p.name());
+        assertNull(point("Farm", "Farm").icon());
     }
 
     @Test void joinsWrappedNameWithoutRepeatingTheTitle() {

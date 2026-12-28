@@ -55,4 +55,19 @@ class WaypointSyncTest implements WaypointStore {
         assertEquals(1, broadcasts);
         assertEquals(1, created);
     }
+
+    @Test void changingOnlyTheItemOrRemovingItKeepsTheOriginalGuid() throws Exception {
+        assertTrue(sync.apply(this, List.of(pin)));
+        for (var id : List.of("carrot", "diamond")) {
+            var updated = new Point(pin.key(), pin.name(), pin.description(), pin.dimension(),
+                    pin.x(), pin.y(), pin.z(), "minecraft:textures/item/" + id + ".png");
+            assertTrue(sync.apply(this, List.of(updated)));
+            assertEquals(Map.of("id1", updated), points);
+            assertFalse(new WaypointSync().apply(this, List.of(updated)));
+        }
+        assertTrue(sync.apply(this, List.of(pin)));
+        assertEquals(Map.of("id1", pin), points);
+        assertEquals(1, created);
+        assertEquals(4, broadcasts);
+    }
 }

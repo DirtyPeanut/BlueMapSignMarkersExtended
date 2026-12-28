@@ -11,7 +11,9 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** Only advertise icons after their web assets have been published. */
 public final class ItemIcons {
-    private static volatile Set<String> ids = Set.of();
+    private record Catalog(Set<String> ids, Map<String, String> textures) {}
+    private static final Catalog EMPTY = new Catalog(Set.of(), Map.of());
+    private static volatile Catalog published = EMPTY;
     private static IconCache cache;
     private static java.util.concurrent.ExecutorService worker;
     private static java.util.concurrent.Future<?> pending;
@@ -34,10 +36,11 @@ public final class ItemIcons {
         if (worker != null) worker.shutdownNow();
         worker = null;
         cache = null;
-        ids = Set.of();
+        published = EMPTY;
     }
 
-    public static boolean ready() { return !ids.isEmpty(); }
+    public static boolean ready() { return !published.ids().isEmpty(); }
+    public static synchronized boolean publishing() { return pending != null && !pending.isDone(); }
     private static volatile String siteName = "BlueMap Sign Markers";
 
     public static void setSiteName(String name) {
@@ -48,7 +51,31 @@ public final class ItemIcons {
     private ItemIcons() {}
 
     public static boolean contains(String id) {
-        return id != null && ids.contains(id);
+        return id != null && published.ids().contains(id);
+    }
+
+    public static String itemTexture(String iconAddress) {
+        return iconAddress == null ? null : published.textures().get(iconAddress);
+    }
+
+    // JourneyMap's item picker looks up a flat vanilla texture by registry ID.
+    // A rendered model or custom web image need not have a matching client texture.
+    static Map<String, String> itemTextures(IconCache source, Set<String> names) {
+        var textures = new HashMap<String, String>();
+        try (var client = new ZipFile(source.client().toFile())) {
+            for (String id : names) {
+                var path = "textures/item/" + id + ".png";
+                if (client.getEntry("assets/minecraft/items/" + id + ".json") != null
+                        && client.getEntry("assets/minecraft/" + path) != null) {
+                    textures.put("signmarkers/items/" + id + ".png", "minecraft:" + path);
+                }
+            }
+        } catch (IOException | RuntimeException unavailable) {
+            // A custom web pack works without a cached vanilla client.
+            LOG.debug("Vanilla item textures unavailable for JourneyMap", unavailable);
+            return Map.of();
+        }
+        return Map.copyOf(textures);
     }
 
     static Set<String> validate(Path pack) throws IOException {
@@ -107,7 +134,7 @@ public final class ItemIcons {
             LOG.warn("Could not register sign tooltip styles", ex);
         }
         if (!ConfigManager.get().itemIcons()) {
-            ids = Set.of();
+            published = EMPTY;
             return;
         }
         var app = api.getWebApp();
@@ -123,10 +150,11 @@ public final class ItemIcons {
             try {
                 var file = source.prepare();
                 var names = validate(file);
+                var catalog = new Catalog(names, itemTextures(source, names));
                 publish(web, file, names);
                 synchronized (ItemIcons.class) {
                     if (cache != source || Thread.currentThread().isInterrupted()) return;
-                    ids = names;
+                    published = catalog;
                 }
                 if (showButton) {
                     try (var script = ItemIcons.class.getResourceAsStream("/reference/button.js")) {

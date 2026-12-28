@@ -96,6 +96,7 @@ public class SignManager implements IResetHandler {
             if (Thread.currentThread().isInterrupted() || instance != current) return;
             current.refreshIcon(key);
         }
+        changes.incrementAndGet();
     }
 
     private synchronized void refreshIcon(SignEntryKey key) {

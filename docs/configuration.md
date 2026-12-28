@@ -252,7 +252,9 @@ If you already run JourneyMap on the server, leave `useWorldId` as it is. On a n
 
 To keep using the original folders, install [JourneyMap for Paper](https://hangar.papermc.io/mysticdrew/JourneyMap) alongside BlueMap. Start Paper once to generate the config. Before players join, change `"useWorldId": "true"` to `"useWorldId": "false"` in `journeymap/server/6.0/journeymap.server.global.config` and restart Paper. Global waypoints still work.
 
-If players have already joined with world IDs on, ask them to back up both folders under `.minecraft/journeymap/data/mp/`. Switching back won't merge any waypoints or terrain saved in the newer folder.
+Ask players to back up their server folder under `.minecraft/journeymap/data/mp/` before they join. If they've already joined with world IDs on, keep both folders. Switching back won't merge any waypoints or terrain saved in the newer folder.
+
+If JourneyMap manages personal waypoints on the server, it can move them to the server on login and archive the local copy. Include JourneyMap's world data in your server backups. Personal waypoints stay separate from the shared pins below.
 
 ### Sharing sign pins
 
@@ -266,7 +268,11 @@ journey-map:
   visible-by-default: false
 ```
 
-Run `/bluemap reload`. In JourneyMap's waypoint manager, open **Global** and turn on the farm. Rename the sign and the waypoint should show the new name within a few seconds. Lines of sign text join with spaces in the waypoint name. Item icons stay on BlueMap.
+Run `/bluemap reload`. In JourneyMap's waypoint manager, open **Global** and turn on the farm. Rename the sign and the waypoint should show the new name within a few seconds. Lines of sign text join with spaces in the waypoint name.
+
+**How do I get the same icon on both maps?** Put `:carrot:` on the sign. That's it. Existing pins update too. Changing the icon keeps the same waypoint and each player's visibility choice.
+
+JourneyMap uses item textures from the player's game. BlueMap can also draw icons from models, so its list is longer. If the sign has no icon or the cached Minecraft client has no matching item texture, JourneyMap uses its regular pin. For example, `:stone:` still shows a block on BlueMap. A custom `item-icons.zip` only changes the artwork on the web map.
 
 The plugin leaves the Global group alone. Each new pin starts hidden for each player. Set `visible-by-default: true` to start new pins visible instead. Players can turn individual pins on or off. Renaming a pin, reconnecting or restarting the server keeps those choices.
 
