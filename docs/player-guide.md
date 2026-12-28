@@ -1,12 +1,8 @@
-# Put a sign on BlueMap
+# How do I add a pin to BlueMap?
 
-[Plugin overview](../README.md) | [Server settings](configuration.md)
+Place a sign where you want the pin to show up. You can use either side of a regular sign or a hanging sign.
 
-Use a regular sign or a hanging sign. Write on either side. Anyone with access to the map may see your text and location.
-
-## Your first pin
-
-On a server with the default settings, write these lines and finish editing the sign.
+Let's say you have a community farm and you want people to remember to replant. Put this on your sign.
 
 ```text
 [poi]
@@ -15,27 +11,29 @@ Community Farm
 Please replant
 ```
 
-Open BlueMap and look for the carrot under **Menu > Markers > Points of Interest**. The pin is named **Community Farm**. Select it to read **Please replant**. Leave out the icon line for a normal pin. Your server may use different tags.
+Here's how it looks on the map.
 
-![A carrot pin selected beside the fields in BlueMap](images/pin.jpg)
+![A carrot with Community Farm and Please replant on separate lines above it](images/pin.jpg)
 
-*The map screenshots use BlueMap 5.31 with fictional terrain and sample markers. The example below puts this pin on the Farm layer.*
+`[poi]` puts the pin under **Points of Interest**. `:carrot:` gives it a carrot icon. If you just want a regular pin, skip the carrot and put the name on the second line.
 
-## Choose an icon
+Anyone who can see the map can see what you wrote and where you put the sign.
 
-Open **Sign icons** on BlueMap or type `/signmarkers icons` in chat. If chat shows a path, open `signmarkers/icons.html` under the server's BlueMap URL.
+## How do I pick an icon?
 
-![The icon reference with a search field, suggested items and a sample sign](images/icons.jpg)
+Click **Sign icons** on BlueMap. You can also type `/signmarkers icons` in Minecraft to find the page.
 
-Browse the 60 suggestions in ten categories or search the full collection. Try `red bed` and select **Red Bed** to copy `:red_bed:`. Paste it anywhere **below** the pin tag. You don't need to hold the item.
+![Sign icons page with a search box above the suggested icons](images/icons.jpg)
 
-- Use the full item ID between colons, without `minecraft:`. Letter case doesn't matter. There are no aliases.
-- Only the first code selects an icon. The map hides the codes from the displayed text.
-- If the item isn't available, check the spelling against the server's reference. Remove the code to restore the normal pin.
+The 60 icons you see when you open the page are just suggestions. Search for any item or click **All icons** to browse everything available on your server.
 
-## Create a layer
+Want a red bed? Search for **red bed** and click it to copy `:red_bed:`. Paste that on your sign below `[poi]`. You don't need to have a bed with you.
 
-If your server enables player-defined categories, replace `[poi]` with a typed tag. For example, this puts a pin on the **Farm** layer.
+You can put the code on the same line as the name if you need the extra space. Leave it below the tag. Only the first code counts. If you're typing it yourself, use the whole code, including both colons and any underscores.
+
+## Can I make my own category?
+
+Yes, if your server allows it. Let's put the farm in its own category. You only need to change the first line.
 
 ```text
 [Pin:Farm]
@@ -44,34 +42,43 @@ Community Farm
 Please replant
 ```
 
-Choose a name after the colon. Use 1 to 32 English letters, digits, spaces or hyphens. Start with a letter or digit. Keep the whole tag on the first nonempty line. `[Farm]` by itself won't create a layer. Some names may be reserved.
+Now anyone can use `[Pin:Farm]` to add another farm to the same layer. Open **Menu > Markers** to turn all the farm pins on or off.
 
-Open **Menu > Markers** to show or hide a layer. `[Pin:Farm]` and `[Area:farm]` share a layer. Capitalization and repeated spaces in the category don't create another one. The layer appears with its first visible marker and disappears when empty.
+![Two Farm pins in the same layer, with separate switches for Market and Harbor](images/layers.jpg)
 
-![BlueMap's Markers menu showing Farm, Market and Harbor switches](images/layers.jpg)
+You can replace `Farm` with your own category. Keep the `Pin:` part. `[Farm]` alone won't create a category.
+
+- Use up to 32 letters (A-Z or a-z), numbers, spaces or hyphens. Start with a letter or number and keep the whole tag on one line.
+- `Farm` and `farm` go on the same layer. Extra spaces between words don't matter.
+- Some servers reserve certain names. If `[poi]` works but `[Pin:Farm]` doesn't, check with your server admin.
 
 ## Draw a route or boundary
 
-Use the same tag and **exact same name** at each point. Place the signs yourself, in order, in the same world. For a rail route, put this sign at both stations and at each bend in between.
+Say you want to show a rail line called **North Loop**. Put this at the first station.
 
 ```text
 [Line:Rail]
 North Loop
 ```
 
-| Tag | Minimum signs | How to place them |
-| --- | ---: | --- |
-| `[Pin:Farm]` | 1 | Each sign gets its own pin. An unnamed pin uses the category name. |
-| `[Line:Rail]` | 2 | Follow the route from one end to the other. |
-| `[Area:Park]` | 3 | Walk the perimeter in order. The last point connects back to the first. |
-| `[Volume:Mine]` | 3 | Follow the perimeter. Use different heights for the bottom and top. Equal heights give a one-block volume. |
+Put the same sign at each turn, then at the last station. Once you've placed two signs, you'll see a line between them. The map connects the signs in the order you place them.
 
-For a second route in **Rail**, change `North Loop` to a different name. Another player's dynamic route stays separate even if they use the same name. Server-defined groups can connect signs across players.
+| What you want to show | First line | Second line | Signs you need |
+| --- | --- | --- | --- |
+| A rail line | `[Line:Rail]` | `North Loop` | At least 2 |
+| A park boundary | `[Area:Park]` | `Oak Park` | At least 3 |
+| A mine with a top and bottom | `[Volume:Mine]` | `East Mine` | At least 3 |
 
-Dye a member sign to color a dynamic route or boundary. The earliest placed sign with a non-black dye wins. Black counts as undyed. Item icons work on pins only.
+For a park or mine, walk around the edge and place a sign at each corner. The map connects the last corner back to the first. For a mine, the lowest and highest signs set the bottom and top. If they're all at the same height, the mine shows up one block tall.
 
-## Change or remove a marker
+**Place the signs yourself** in the same world. Copy the second line exactly, including capital letters. If a friend adds a `North Loop` sign, it won't connect to yours. You can both use the **Rail** layer. If your admin set up a separate tag like `[trail]`, signs from different players can connect there.
 
-Edit your sign to change its label. Remove the tag or break the sign to remove that point. Check the other side for another matching tag. If too few points remain, the route or region disappears. Creator checks on dynamic signs apply to text edits. Block protection depends on the server.
+**Want a different color?** Right-click one of the signs with dye. If you dye several signs, the map uses the color of the one you placed first. Dye it black to clear its color.
 
-If nothing appears, check the map and layer, then check the tag. For a route or region, check that each point has the same name, including capitalization. A server can limit which locations appear on a map.
+## How do I change or remove it?
+
+Edit your sign to rename the pin or change the icon. To take it off the map, remove the tag or break the sign. If it's still there, check the other side.
+
+For a route or boundary, removing a sign removes that point. If you drop below the minimum number of signs, the whole route or boundary disappears.
+
+*These screenshots use a sample map in BlueMap 5.31. Your server may have different tags. [Server owners can find the settings here.](configuration.md)*

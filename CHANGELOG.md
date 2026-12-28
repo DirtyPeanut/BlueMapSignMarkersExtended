@@ -1,22 +1,21 @@
-# Paper changelog
+# What's new in BlueMap Sign Markers for Paper
 
 ## 0.9 (unreleased)
 
-First version in this fork's Paper version history. Based on [Fabric revision 07f045c](https://github.com/tpwalke2/BlueMapSignMarkers/tree/07f045cef4990d8ae3e88d3966ff5e14558f9d41).
+This is the first Paper version in this fork. It runs on Paper 26.3 with Java 25 and BlueMap 5.31. See [what changed from the original Fabric mod](README.md#what-the-paper-fork-adds).
 
 ### For players
 
-- Create optional layers from `[Pin:Farm]`, `[Line:Rail]`, `[Area:Park]` or `[Volume:Mine]`. Players can share a category without joining each other's routes.
-- Select a pin icon with a code such as `:carrot:`. Browse 60 suggestions or search all published items using **Sign icons** or `/signmarkers icons`.
-- Edit your own dynamic signs. Block protection remains the server's responsibility.
+- **Pick your own icon.** Put `:carrot:` below the tag on your farm sign. Click **Sign icons** on BlueMap or type `/signmarkers icons` in Minecraft to find more.
+- **Make your own map layers** if your server allows it. You can share a layer with other players without connecting their routes to yours.
+- **Read the sign above the pin.** Each line of text stays on one line and the icon stays visible.
+
+The [player guide](docs/player-guide.md) has signs you can copy.
 
 ### For server owners
 
-- Run the plugin on Paper 26.3 with Java 25 and BlueMap 5.31. Existing static groups support both sign faces, literal and regex matching, geometry, dye colors and map render masks.
-- Generate icons from BlueMap's matching cached Minecraft client. Pins refresh when the icons are ready. An optional custom pack takes precedence.
-- Reserve names for other plugins, hide the reference button or customize the reference header and command link.
-- Discover signs in loaded chunks, persist marker identity on signs and save registry changes periodically. Unreadable regions are protected against overwrites.
+- Keep your fixed groups or let players create categories alongside them. You can reserve names that another plugin uses.
+- The plugin generates icons from the Minecraft client BlueMap already has. You can supply your own pack, change the page title or hide the map button.
+- The plugin tracks signs as chunks load and saves changes every 1,200 ticks. If it can't read a region file, it leaves the original alone.
 
-### Upgrading
-
-Back up the worlds and private sign registry together. See the [migration notes](README.md#installation) before importing existing data. Dynamic categories default to off. Fresh installations enable item icons. Older configs need an explicit `"itemIcons": true`. See the [settings and examples](docs/configuration.md).
+**Before upgrading**, [back up your worlds and sign data together](docs/configuration.md#migration-and-backups). If your existing configuration doesn't include `itemIcons`, add `"itemIcons": true` to use item codes. Turn on `dynamicCategories` separately if you want players to create layers.

@@ -2,15 +2,23 @@
 
 [Installation](../README.md#installation) | [Player guide](player-guide.md) | [Version history](../CHANGELOG.md)
 
-Both files belong in `plugins/BlueMapSignMarkers/`. The plugin creates `BMSM-Core.json`. Create `config.yml` only if you want to change the reference header or provide a public URL.
+Look in `plugins/BlueMapSignMarkers/` after you start Paper for the first time.
+
+| What do you want to do? | Where to start |
+| --- | --- |
+| Let players create layers and keep your existing tags | [Combine fixed and player-defined layers](#combine-fixed-and-player-defined-layers) |
+| Set up your own tags and icons | [Static groups](#static-groups) |
+| Change the icon page title or link it in chat | [Optional config.yml](#configyml) |
+| Move from Fabric or restore sign data | [Migration and backups](#migration-and-backups) |
+| Find a missing pin or icon | [Troubleshooting](#troubleshooting) |
 
 ## BMSM-Core.json
 
-Back up the file, edit it as JSON and run `/bluemap reload`. Refresh the map in your browser after changing the button. Use JSON booleans such as `true`, without quotes.
+The plugin creates this file for you. Make a backup before editing it. Write `true` and `false` without quotes. When you're done, run `/bluemap reload` and refresh the map in your browser.
 
 ### Fresh installation
 
-This short configuration is equivalent to the fresh defaults. It supports `[poi]` and item icons without enabling player-defined categories.
+Here's what you get on a new server. The generated file may list more settings. We've left out the ones that already use their defaults.
 
 ```json
 {
@@ -55,11 +63,11 @@ To upgrade without losing existing groups, keep your current `markerGroups` and 
 - `[Pin:Gate]` cannot create a dynamic category. A plain `[Gate]` on the **first physical line of either side** excludes the whole sign, even if the opposite side would match `[info]`. Reservation ignores case and repeated spaces. List each spelling you need to reserve.
 - Other signs use the first matching static group on the first nonempty line of a side. If none matches, the parser tries a complete typed tag. A broad static regex can capture typed tags.
 
-All four [dynamic types](player-guide.md#draw-a-route-or-boundary) share one layer per normalized category. The plugin uses a 3-pixel stroke (`#2DACEAFF`) and fill `#2DACEA44` where applicable. Players can dye dynamic geometry. Static group settings apply only to their own groups.
+If a player uses `[Pin:Farm]` and `[Area:farm]`, both show up under **Farm**. See [how players draw routes and boundaries](player-guide.md#draw-a-route-or-boundary). The plugin uses a 3-pixel stroke (`#2DACEAFF`) and fill `#2DACEA44` where applicable. Players can dye dynamic geometry. Static group settings apply only to their own groups.
 
 ## Static groups
 
-Each entry in `markerGroups` describes one layer. Use distinct names. The plugin ignores fields that don't apply to the selected type and can log warnings.
+A static group is a layer you set up yourself. Give each group a different name and prefix. You only need the fields that apply to that group. For example, the plugin ignores `fillColor` on a pin and may log a warning.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
@@ -82,11 +90,11 @@ Each entry in `markerGroups` describes one layer. Use distinct names. The plugin
 | `depthTest` | `true` | Allow terrain to obscure lines and regions. Use `false` to show underground paths through terrain. |
 | `allowPlayerColors` | `false` | For lines and regions, the earliest placed member with non-black dye sets the color. Configured opacity remains. Black counts as undyed. |
 
-Text after a literal prefix can supply the label. Otherwise the first nonempty text below the tag becomes the label. For a regex put the name below the matching line. Static geometry connects points with the same group and label in the same world, even across players. Use at least two points for a line or three for a region. Place them in drawing order.
+Text after a literal prefix can supply the label. Otherwise the first nonempty text below the tag becomes the label. For a regex put the name below the matching line. If two players use the same static group and label in the same world, their signs connect. Use at least two points for a line or three for a region. Place them in drawing order.
 
 ### Static examples
 
-The following configuration demonstrates every static type. It enables item codes explicitly. Supply `assets/store.png` in the BlueMap web root if using the Stores group.
+Copy the groups you want into `markerGroups`. If you use **Stores**, put your own image at `assets/store.png` under BlueMap's web root.
 
 ```json
 {
@@ -140,7 +148,7 @@ The village regex accepts `[Village]` and `[VILLAGE]`. To draw a path, put `[tra
 
 ## config.yml
 
-These optional Paper settings are separate from the JSON file. Restart Paper after editing them. Replace the example hostname and include any path prefix used by your map.
+Create this file only if you'd like to change the page title or give players a clickable link in chat. Use your own map address, including any folders before `signmarkers/`. Restart Paper after editing this file.
 
 ```yaml
 reference-site-name: "Willow Creek"
@@ -152,11 +160,46 @@ icon-reference-url: "https://map.example.org/signmarkers/icons.html"
 | `reference-site-name` | `BlueMap Sign Markers` | Header on the generated page. A blank value keeps the default. |
 | `icon-reference-url` | Empty | Full HTTP or HTTPS URL sent as a clickable link by `/signmarkers icons`. Without it the command gives a relative path. This does not move the page or change the map button's destination. |
 
+## Where do the icons come from?
+
+The plugin looks in BlueMap's usual `bluemap` folder or the literal `data` path in BlueMap's `core.conf`. If you have several cached clients, it picks the one that matches the server version.
+
+The Java renderer runs in the background. It saves the results in `plugins/BlueMapSignMarkers/cache/` and rebuilds them when the client content, Minecraft version or renderer changes. It also rebuilds missing or damaged packs. The plugin doesn't ship Minecraft artwork or download a separate client.
+
+If you'd like to use your own pack, put `item-icons.zip` in `plugins/BlueMapSignMarkers/`. Remove it and run `/bluemap reload` to go back to automatic generation. The offline renderer in `tools/` is optional.
+
+Animated items use a single frame. Some models are simplified. The plugin logs items it can't render and skips them. The reference shows 60 suggestions in ten categories, with up to 24 items per page in search results and **All icons**. If you remove the plugin, the published files stay in the web root.
+
+## Migration and backups
+
+**Back up your worlds and the entire `plugins/BlueMapSignMarkers/` folder together.** Paper stores the creator, creation time and a block ID on each sign. Keep `signs/` private. Its region files contain text from both sides, dye colors and editor IDs.
+
+### Moving from Fabric
+
+1. Stop both servers and make backups. Check that the dimension keys match.
+2. Copy `BMSM-Core.json` into `plugins/BlueMapSignMarkers/`. Copy the contents of the old world's marker storage directory into `plugins/BlueMapSignMarkers/signs/`.
+3. If your old data is a single `signs.json` file, put it beside `BMSM-Core.json` **only on a fresh installation**. This importer takes priority over existing region files. It renames the old file after verification.
+4. Start Paper. Check a known marker in each world before sharing the map.
+
+### When does a sign update?
+
+Paper checks the block on the tick after a player edits it. The plugin also checks tracked signs in loaded chunks. It won't load a chunk just to check a sign. If another tool changes an untracked sign, edit the sign in game or reload that chunk.
+
+When a sign has no saved placement time, the plugin uses the order it found the signs in. If it doesn't know who placed a sign, it keeps that point separate from other players' routes until someone claims it by editing it.
+
+The creator controls text edits on player-defined signs. Use your server's protection plugin to control who can break blocks. Public route and region IDs for player-defined layers omit creator UUIDs.
+
+### What if a save fails?
+
+The plugin saves registry changes in the background every 1,200 ticks and again on a clean shutdown.
+
+If the log reports an unreadable region, the plugin leaves the original file alone and tries to write a separate `.recovery` copy. Stop the server, keep both copies and restore the affected file from a known good backup. Restart to resume saving. If the plugin couldn't scan the entire directory, it pauses all registry writes until a successful restart.
+
 ## Troubleshooting
 
 - **Pins appear with a default icon.** Wait for first-run rendering. Check the log for a missing client or an unsupported item. See [automatic icon generation](../README.md#automatic-icon-generation) for cache and override behavior.
 - **The button is missing.** Check both icon flags and confirm `signmarkers/icons.html` exists under the BlueMap web root. Reload BlueMap and refresh the browser.
-- **A layer is missing.** Check the active map, layer visibility, distance limits and that map's `render-mask` in `plugins/BlueMap/maps/<id>.conf`. Check point counts and matching labels. Dynamic geometry also requires a common creator.
+- **A layer is missing.** Check the active map, layer visibility, distance limits and that map's `render-mask` in `plugins/BlueMap/maps/<id>.conf`. Check point counts and matching labels. For player-defined routes and boundaries, the same player needs to place all the signs.
 - **A changed prefix stops matching.** Check the first nonempty line against the new prefix. Reload BlueMap. Re-edit old signs if the registry lacks their original text. Check the log for duplicate prefixes and invalid regexes.
 
 See the [configuration loader](../src/main/java/com/tpwalke2/bluemapsignmarkers/config/ConfigProvider.java) and [dynamic category rules](../src/main/java/com/tpwalke2/bluemapsignmarkers/core/signs/DynamicCategories.java) for implementation details.
