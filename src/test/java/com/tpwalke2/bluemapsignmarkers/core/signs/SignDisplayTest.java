@@ -85,7 +85,15 @@ class SignDisplayTest {
     @Test void configuration(@TempDir Path dir) throws Exception {
         ConfigProvider.setDataFolder(dir);
         var file = dir.resolve("BMSM-Core.json");
-        for (var json : List.of("{}", """
+        ConfigManager.reload();
+        assertTrue(ConfigManager.get().hideMarkerMetadata());
+        assertTrue(com.google.gson.JsonParser.parseString(Files.readString(file)).getAsJsonObject()
+                .get("hideMarkerMetadata").getAsBoolean());
+        Files.writeString(file, "{}");
+        ConfigManager.reload();
+        assertTrue(ConfigManager.get().hideMarkerMetadata());
+        assertTrue(ConfigManager.get().centerVisibleText());
+        for (var json : List.of("{\"hideMarkerMetadata\":false}", """
                 {"hideMarkerMetadata":"true","centerVisibleText":1,"displayOnlyTags":false}
                 """)) {
             Files.writeString(file, json);

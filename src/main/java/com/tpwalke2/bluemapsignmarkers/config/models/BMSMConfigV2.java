@@ -11,7 +11,7 @@ public final class BMSMConfigV2 {
     public int dynamicCategorySorting() { return dynamicCategorySorting; }
     public boolean sortDynamicCategoriesAlphabetically() { return sortDynamicCategoriesAlphabetically; }
 
-    private boolean hideMarkerMetadata;
+    private boolean hideMarkerMetadata = true;
     private boolean centerVisibleText = true;
     private java.util.List<String> displayOnlyTags = java.util.List.of();
     public boolean hideMarkerMetadata() { return hideMarkerMetadata; }
@@ -35,7 +35,7 @@ public final class BMSMConfigV2 {
 
     public BMSMConfigV2(MarkerGroup[] groups, int timeout, boolean dynamic, boolean icons, boolean button,
                         java.util.List<String> reserved, int sorting, boolean alphabetical) {
-        this(groups, timeout, dynamic, icons, button, reserved, sorting, alphabetical, false, true, java.util.List.of());
+        this(groups, timeout, dynamic, icons, button, reserved, sorting, alphabetical, true, true, java.util.List.of());
     }
 
     public BMSMConfigV2(MarkerGroup[] groups, int timeout, boolean dynamic, boolean icons, boolean button,

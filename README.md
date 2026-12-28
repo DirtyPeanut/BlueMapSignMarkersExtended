@@ -8,7 +8,7 @@ Put a sign in Minecraft and it'll show up on BlueMap. You can mark a farm with a
 
 *BlueMap 5.31 with a sample map. Turn off Farm and both farm pins disappear. The market and ferry stay on the map.*
 
-Want just the message on the sign? [Hide tags and icon codes in game](docs/configuration.md#in-game-sign-text). Players can still see the full text when editing.
+By default, signs hide marker tags and icon codes in game. Players see the full text when editing. [Change how signs look](docs/configuration.md#in-game-sign-text).
 
 ## Installation
 

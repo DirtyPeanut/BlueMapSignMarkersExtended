@@ -26,7 +26,7 @@ Here's what you get on a new server. The generated file may list more settings. 
     {"prefix": "[poi]", "name": "Points of Interest"}
   ],
   "dynamicCategories": false,
-  "hideMarkerMetadata": false,
+  "hideMarkerMetadata": true,
   "centerVisibleText": true,
   "displayOnlyTags": [],
   "dynamicCategorySorting": 100,
@@ -42,7 +42,7 @@ Here's what you get on a new server. The generated file may list more settings. 
 | --- | --- | --- |
 | `markerGroups` | One `[poi]` group | Ordered list of [static groups](#static-groups). An empty array disables static matches. |
 | `dynamicCategories` | `false` | Accept player-defined tags after checking static groups. |
-| `hideMarkerMetadata` | `false` | Hide recognized tags and known pin icon codes on signs in the world. |
+| `hideMarkerMetadata` | `true` | Hide recognized tags and known pin icon codes on signs in the world. |
 | `centerVisibleText` | `true` | Center the remaining lines vertically when hiding tags. Set to false to leave the text on its original lines. |
 | `displayOnlyTags` | `[]` | Extra first lines to hide, such as `["[Base]"]`. Matches the whole line, ignoring case. This creates no map markers. |
 | `dynamicCategorySorting` | `100` | Integer priority for the first player-created layer. Lower numbers appear first. |
@@ -79,7 +79,7 @@ If a player uses `[Pin:Farm]` and `[Area:farm]`, both show up under **Farm**. Se
 
 ## In-game sign text
 
-Set `hideMarkerMetadata` to `true` in BMSM-Core.json and restart Paper. Existing signs work too. Paper sends a copy of each marked side to players and shows the saved text when they edit it. This works with regular and hanging signs. No client mod is required.
+By default, new and existing signs hide marker tags and known icon codes, including on servers whose BMSM-Core.json omits `hideMarkerMetadata`. To keep those lines visible, set `hideMarkerMetadata` to `false` and restart Paper. Paper sends a copy of each marked side to players and shows the saved text when they edit it. This works with regular and hanging signs. No client mod is required.
 
 With centering on, one line goes on line 2, two go on lines 2 and 3, and three go on lines 1 through 3. Blank lines between words stay in place. A sign with just a tag and a valid icon looks blank. Unknown item codes stay visible. Codes may briefly show while a chunk or the icon list loads.
 

@@ -21,7 +21,7 @@ Anyone who can see the map can see what you wrote and where you put the sign.
 
 ## Where did the first two lines go?
 
-Some servers hide the tag and icon code after you click **Done**. On the farm sign above, you’ll just see **Community Farm** and **Please replant** in the middle. Open the sign to edit it and all four lines are there. If you only wrote a tag and an icon, the sign may look blank.
+By default, the tag and icon code disappear when you click **Done**. On the farm sign above, you’ll just see **Community Farm** and **Please replant** in the middle. Open the sign to edit it and all four lines are there. If you only wrote a tag and an icon, the sign may look blank.
 
 ## How do I pick an icon?
 

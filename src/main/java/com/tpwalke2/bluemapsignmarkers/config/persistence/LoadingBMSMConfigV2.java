@@ -11,7 +11,7 @@ public final class LoadingBMSMConfigV2 {
     public JsonElement dynamicCategorySorting() { return dynamicCategorySorting; }
     public JsonElement sortDynamicCategoriesAlphabetically() { return sortDynamicCategoriesAlphabetically; }
 
-    private JsonElement hideMarkerMetadata;
+    private JsonElement hideMarkerMetadata = new JsonPrimitive(true);
     private JsonElement centerVisibleText;
     private JsonElement displayOnlyTags;
     public boolean hideMarkerMetadata() { return enabled(hideMarkerMetadata); }
