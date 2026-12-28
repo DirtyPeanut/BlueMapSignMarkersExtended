@@ -83,8 +83,8 @@ the source or plugin JAR. Conditional and animated items use representative
 frames and some entity models are simplified.
 
 The plugin publishes item PNGs and a searchable page at `/signmarkers/icons.html`
-under BlueMap's web root. The page opens with 24 suggested icons. Search covers
-the whole pack and pages display at most 24 results. Set `reference-site-name` in
+under BlueMap's web root. The page opens with 60 suggested icons grouped into ten categories. Search covers
+the whole pack. Search results and All icons show up to 24 items per page. Set `reference-site-name` in
 `config.yml` to customize the page header. For a clickable `/signmarkers icons` response, set
 `icon-reference-url` in the plugin's separate `config.yml` to the full public
 page URL. Without a URL the command shows the relative path. Published files

@@ -1,11 +1,17 @@
 "use strict";
 const byId = id => document.getElementById(id);
-const query = byId("query"), lengthFilter = byId("length"), results = byId("results");
+const query = byId("query"), results = byId("results");
 const suggested = [
-  "carrot", "wheat", "bread", "cake", "emerald", "chest",
-  "minecart", "rail", "oak_boat", "elytra", "saddle", "compass",
-  "red_bed", "bell", "book", "anvil", "potion", "diamond",
-  "campfire", "lantern", "beacon", "map", "bow", "shield"
+  ["Shops & services", ["diamond","emerald","gold_ingot","chest","barrel","bundle"]],
+  ["Towns & community", ["bell","red_bed","bookshelf","lantern","oak_sign","clock"]],
+  ["Transportation", ["minecart","rail","oak_boat","saddle","elytra","lead"]],
+  ["Farms & food", ["wheat","carrot","apple","bread","cake","milk_bucket"]],
+  ["Workshops", ["anvil","furnace","hopper","piston","redstone","bricks"]],
+  ["Travel & portals", ["compass","map","spyglass","obsidian","ender_pearl","ender_eye"]],
+  ["Parks & camps", ["oak_sapling","poppy","campfire","fishing_rod","honeycomb","feather"]],
+  ["Mining & resources", ["iron_pickaxe","coal","iron_ingot","copper_ingot","amethyst_shard","torch"]],
+  ["Events & games", ["goat_horn","jukebox","bow","shield","target","nether_star"]],
+  ["Warnings & access", ["skeleton_skull","tnt","lava_bucket","barrier","trial_key","iron_door"]]
 ];
 const pageSize = 24;
 let catalog = [], picks = [], timer, page = 0, browse = false;
@@ -27,25 +33,7 @@ async function copy(code, element) {
   timer = setTimeout(() => byId("notice").textContent = "", 2200);
 }
 
-function render() {
-  const terms = query.value.toLowerCase().split(/[:_\s]+/).filter(Boolean);
-  const grid = document.createDocumentFragment();
-  const searching = terms.length > 0;
-  const full = browse || searching;
-  const matches = (full ? catalog : picks).filter(({id}) =>
-    (lengthFilter.value !== "short" || id.length <= 8) && terms.every(t => id.includes(t)));
-  const exact = terms.join("_");
-  const best = matches.findIndex(item => item.id === exact);
-  if (best > 0) matches.unshift(...matches.splice(best, 1));
-  const pages = Math.ceil(matches.length / pageSize);
-  const start = page * pageSize;
-  const batch = matches.slice(start, start + pageSize);
-  byId("suggested").setAttribute("aria-pressed", String(!full));
-  byId("all").setAttribute("aria-pressed", String(full));
-  byId("pager").hidden = pages <= 1;
-  byId("prev").disabled = page === 0;
-  byId("next").disabled = page + 1 >= pages;
-  byId("page").textContent = (page + 1) + " / " + pages;
+function appendIcons(grid, batch) {
   batch.forEach(({id, index}) => {
     const button = document.createElement("button");
     const image = document.createElement("i");
@@ -59,11 +47,44 @@ function render() {
     button.append(image, title, token);
     grid.append(button);
   });
+}
+
+function render() {
+  const terms = query.value.toLowerCase().split(/[:_\s]+/).filter(Boolean);
+  const grid = document.createDocumentFragment();
+  const full = browse || terms.length > 0 || !picks.length;
+  byId("suggested").setAttribute("aria-pressed", String(!full));
+  byId("all").setAttribute("aria-pressed", String(full));
+  if (!full) {
+    let count = 0;
+    for (const [category, items] of picks) {
+      const title = document.createElement("h2");
+      title.textContent = category;
+      grid.append(title);
+      appendIcons(grid, items);
+      count += items.length;
+    }
+    results.replaceChildren(grid);
+    byId("count").textContent = count + " suggested icons";
+    byId("pager").hidden = byId("empty").hidden = true;
+    return;
+  }
+  const matches = catalog.filter(({id}) => terms.every(t => id.includes(t)));
+  const exact = terms.join("_");
+  const best = matches.findIndex(item => item.id === exact);
+  if (best > 0) matches.unshift(...matches.splice(best, 1));
+  const pages = Math.ceil(matches.length / pageSize);
+  const start = page * pageSize;
+  const batch = matches.slice(start, start + pageSize);
+  byId("pager").hidden = pages <= 1;
+  byId("prev").disabled = page === 0;
+  byId("next").disabled = page + 1 >= pages;
+  byId("page").textContent = (page + 1) + " / " + pages;
+  appendIcons(grid, batch);
   results.replaceChildren(grid);
   byId("empty").hidden = matches.length > 0;
   const total = matches.length.toLocaleString();
-  byId("count").textContent = !full ? total + " suggested icons" :
-    (pages > 1 ? (start + 1) + "–" + (start + batch.length) + " of " : "") +
+  byId("count").textContent = (pages > 1 ? (start + 1) + "–" + (start + batch.length) + " of " : "") +
     total + (matches.length === 1 ? " icon" : " icons");
 }
 
@@ -80,10 +101,10 @@ fetch("items.json").then(response => {
 }).then(items => {
   catalog = items.map((id, index) => ({id, index}));
   const lookup = new Map(catalog.map(item => [item.id, item]));
-  picks = suggested.map(id => lookup.get(id)).filter(Boolean);
-  if (!picks.length) picks = catalog.slice(0, pageSize);
+  picks = suggested.map(([category, ids]) => [category, ids.map(id => lookup.get(id)).filter(Boolean)])
+    .filter(([, items]) => items.length);
+  byId("suggested").hidden = !picks.length;
   query.addEventListener("input", () => { browse = false; page = 0; render(); });
-  lengthFilter.addEventListener("change", () => { page = 0; render(); });
   byId("suggested").onclick = () => reset(false);
   byId("all").onclick = () => reset(true);
   byId("prev").onclick = () => { page--; render(); };
