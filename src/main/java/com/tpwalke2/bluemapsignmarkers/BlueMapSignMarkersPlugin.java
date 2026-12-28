@@ -38,7 +38,7 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         getServer().getWorlds().forEach(this::register);
         try {
             ItemIcons.setSiteName(getConfig().getString("reference-site-name"));
-            ItemIcons.load(folder);
+            ItemIcons.configure(folder, blueMap.getDataFolder().toPath(), getServer().getMinecraftVersion());
         } catch (Exception ex) {
             getLogger().warning("Item icons unavailable, using default pins: " + ex);
         }
@@ -54,6 +54,7 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
 
     @Override
     public void onDisable() {
+        ItemIcons.stop();
         if (storage == null) return;
         try {
             flush();
@@ -136,7 +137,7 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         schedule(event.getBlock(), event.getPlayer().getUniqueId().toString());
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
         var parsed = SignManager.preview(event.lines().stream().map(plain::serialize).toArray(String[]::new));
-        if (parsed.icon() != null && !ItemIcons.contains(parsed.icon())) {
+        if (parsed.icon() != null && ItemIcons.ready() && !ItemIcons.contains(parsed.icon())) {
             event.getPlayer().sendMessage("Unknown icon :" + parsed.icon() + ":. Using the default pin. Try /signmarkers icons.");
         }
     }

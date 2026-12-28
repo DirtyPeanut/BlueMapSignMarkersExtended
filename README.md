@@ -26,7 +26,10 @@ The importer takes precedence over region files and renames the source after ver
 
 ## Player-defined layers and icon codes
 
-Both options default to off. For dynamic markers only, use this BMSM-Core.json.
+Fresh installs support item codes on the default `[poi]` signs. Put `:carrot:`
+on the second line and the place name below it. Existing configs retain their
+settings. Set `itemIcons` to true to enable codes on an older installation.
+Player-defined categories remain opt-in. For dynamic markers only, use this BMSM-Core.json.
 
 ```json
 {
@@ -73,14 +76,24 @@ and use the full vanilla ID without a namespace. There are no aliases. Unknown
 IDs use the default marker and warn the editor. Remove the token to reset.
 Sign widths vary and some long IDs will not fit.
 
-### Install the independent icon pack
+### Automatic icon generation
 
-Use Python 3.10+ with Pillow and NumPy on a machine with a local Java Edition
-26.3 client JAR. Run `python tools/build_icons.py /path/to/client.jar item-icons.zip`.
-Place the resulting ZIP in `plugins/BlueMapSignMarkers/` before starting Paper.
-Keep the archive intact. Restart after replacing it. No artwork is bundled in
-the source or plugin JAR. Conditional and animated items use representative
-frames and some entity models are simplified.
+Once BlueMap is ready, SignMarkers reads the matching `minecraft-client-<version>.jar`
+in BlueMap's data folder. It uses the server version, even when several clients
+are cached. It supports the standard `bluemap` directory and a literal `data` path
+in BlueMap's `core.conf`. No additional downloads, Python, or icon ZIP are required.
+
+A background Java renderer builds the icons on first use. Pins use default markers
+until publication completes, then refresh automatically. Generated packs live in
+`plugins/BlueMapSignMarkers/cache/` and are keyed by Minecraft version, client content
+and renderer revision. Missing or damaged generated packs are rebuilt. If BlueMap's
+client is unavailable, ordinary pins still work. Check the log and reload BlueMap
+after the client becomes available. No client artwork ships in this plugin.
+
+An optional `plugins/BlueMapSignMarkers/item-icons.zip` overrides generation.
+Remove that file and reload BlueMap to switch back to automatic icons.
+Animated and conditional models use representative frames and some entity models
+are simplified. The script in `tools/` is an optional offline reference renderer.
 
 The plugin publishes item PNGs and a searchable page at `/signmarkers/icons.html`
 under BlueMap's web root. The page opens with 60 suggested icons grouped into ten categories. Search covers

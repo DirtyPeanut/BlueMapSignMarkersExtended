@@ -64,6 +64,28 @@ public class SignManager implements IResetHandler {
         return getInstance().signCache.get(key);
     }
 
+    // Re-evaluate pins loaded before the background icon publication completed.
+    // Read each live entry under the normal edit lock so a removed sign cannot be resurrected.
+    static void refreshIcons() {
+        var current = instance;
+        if (current == null) return;
+        for (var key : current.signCache.keySet()) {
+            if (Thread.currentThread().isInterrupted() || instance != current) return;
+            current.refreshIcon(key);
+        }
+    }
+
+    private synchronized void refreshIcon(SignEntryKey key) {
+        var entry = signCache.get(key);
+        if (entry == null) return;
+        var side = entry.frontText().prefix() != null ? entry.frontText() : entry.backText();
+        if (side.icon() == null) return;
+        var config = runtimeConfig;
+        var rep = SignTransitionResolver.computeRepresentation(entry, config.prefixGroupMap());
+        if (rep != null) dispatchTransition(this::getAllSigns, key, rep, rep, config.actionFactory(),
+                true, config.prefixGroupMap());
+    }
+
     public static void stop() {
         var current = instance;
         if (current != null) current.shutdown();

@@ -51,7 +51,14 @@ class PaperLifecycleTest {
             return Optional.of(proxy(BlueMapWorld.class, method -> getMaps()));
         }
         public RenderManager getRenderManager() { throw new UnsupportedOperationException(); }
-        public WebApp getWebApp() { throw new UnsupportedOperationException(); }
+        Path web;
+        public WebApp getWebApp() {
+            if (web == null) throw new UnsupportedOperationException();
+            return proxy(WebApp.class, method -> {
+                if (method.equals("getWebRoot")) return web;
+                throw new AssertionError(method);
+            });
+        }
         public de.bluecolored.bluemap.api.plugin.Plugin getPlugin() { throw new UnsupportedOperationException(); }
         public Collection<BlueMapWorld> getWorlds() { throw new UnsupportedOperationException(); }
         public Optional<BlueMapMap> getMap(String id) { throw new UnsupportedOperationException(); }
@@ -76,6 +83,42 @@ class PaperLifecycleTest {
     }
 
     @Test
+    void freshInstallGeneratesAndRefreshesExistingPin(@TempDir Path dir) throws Exception {
+        ConfigProvider.setDataFolder(dir);
+        ConfigManager.reload();
+        assertTrue(ConfigManager.get().itemIcons());
+        ConfigManager.reload();
+        assertTrue(ConfigManager.get().itemIcons());
+        IconCacheTest.client(dir);
+        BlueMapAPIConnector.setMapsConfigDir(dir);
+        BlueMapAPIConnector.registerWorld("example:custom", "custom_world");
+        var api = new Maps();
+        api.web = dir.resolve("web");
+        ItemIcons.configure(dir, dir, "26.3");
+        try {
+            SignManager.start();
+            SignManager.addOrUpdate(new SignEntry(pin("").key(), PlayerIds.UNKNOWN, null, null, 1,
+                    new String[]{"[poi]", ":carrot:", "Fresh"}, new String[]{""}, "BLACK", "BLACK"));
+            assertFalse(ItemIcons.ready());
+            api.enable();
+            await(() -> {
+                var layer = api.sets.get("Points of Interest");
+                if (layer == null) return false;
+                var marker = layer.getMarkers().get("x1_y65_z1");
+                return marker instanceof de.bluecolored.bluemap.api.markers.POIMarker poi
+                        && "signmarkers/items/carrot.png".equals(poi.getIconAddress());
+            });
+            assertTrue(Files.readString(api.web.resolve("signmarkers/icons.html")).contains("[poi]"));
+            assertTrue(Files.isRegularFile(api.web.resolve("signmarkers/items/carrot.png")));
+            assertFalse(Files.exists(dir.resolve("item-icons.zip")));
+        } finally {
+            ItemIcons.stop();
+            SignManager.stop();
+            api.disable();
+        }
+    }
+
+    @Test
     void dynamicLifecycle(@TempDir Path dir) throws Exception {
         ConfigProvider.setDataFolder(dir);
         var settings = dir.resolve("BMSM-Core.json");
@@ -90,14 +133,16 @@ class PaperLifecycleTest {
                 zip.closeEntry();
             }
         }
-        ItemIcons.load(dir);
-        ItemIcons.publish(dir.resolve("web"));
+        ItemIcons.configure(dir, dir, "26.3");
+        var api = new Maps();
+        api.web = dir.resolve("web");
+        ItemIcons.publish(api);
+        await(ItemIcons::ready);
         assertTrue(Files.exists(dir.resolve("web/signmarkers/icons.html")));
         assertTrue(Files.exists(dir.resolve("web/signmarkers/items/carrot.png")));
         assertFalse(ItemIcons.contains("pick"));
         BlueMapAPIConnector.setMapsConfigDir(dir);
         BlueMapAPIConnector.registerWorld("example:custom", "custom_world");
-        var api = new Maps();
         api.enable();
         try {
             String id = "bmsm-category-market";
@@ -133,10 +178,10 @@ class PaperLifecycleTest {
         } finally {
             SignManager.stop();
             api.disable();
+            ItemIcons.stop();
             Files.delete(dir.resolve("item-icons.zip"));
             Files.writeString(settings, "{}");
             ConfigManager.reload();
-            ItemIcons.load(dir);
         }
     }
 

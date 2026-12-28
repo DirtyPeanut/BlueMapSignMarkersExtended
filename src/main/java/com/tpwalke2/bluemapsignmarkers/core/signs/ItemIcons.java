@@ -9,10 +9,35 @@ import java.util.*;
 import java.util.zip.ZipFile;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-/** Local, administrator-supplied assets. No remote lookups or client assets in the plugin JAR. */
+/** Only advertise icons after their web assets have been published. */
 public final class ItemIcons {
     private static volatile Set<String> ids = Set.of();
-    private static Path pack;
+    private static IconCache cache;
+    private static java.util.concurrent.ExecutorService worker;
+    private static java.util.concurrent.Future<?> pending;
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ItemIcons.class);
+
+    public static synchronized void configure(Path folder, Path blueMap, String version) {
+        stop();
+        cache = new IconCache(folder, blueMap, version);
+        worker = java.util.concurrent.Executors.newSingleThreadExecutor(
+                Thread.ofPlatform().daemon().name("BlueMapSignMarkers-icons").factory());
+    }
+
+    public static synchronized void cancel() {
+        if (pending != null) pending.cancel(true);
+        pending = null;
+    }
+
+    public static synchronized void stop() {
+        cancel();
+        if (worker != null) worker.shutdownNow();
+        worker = null;
+        cache = null;
+        ids = Set.of();
+    }
+
+    public static boolean ready() { return !ids.isEmpty(); }
     private static String siteName = "BlueMap Sign Markers";
 
     public static void setSiteName(String name) {
@@ -26,10 +51,7 @@ public final class ItemIcons {
         return id != null && ids.contains(id);
     }
 
-    public static void load(Path folder) throws IOException {
-        pack = folder.resolve("item-icons.zip");
-        ids = Set.of();
-        if (!Files.exists(pack) && !ConfigManager.get().itemIcons()) return;
+    static Set<String> validate(Path pack) throws IOException {
         try (var zip = new ZipFile(pack.toFile())) {
             var names = new Gson().fromJson(new String(read(zip, "items.json"), UTF_8), String[].class);
             if (names == null || names.length == 0 || names.length > 10000) throw new IOException("Invalid icon list");
@@ -38,7 +60,7 @@ public final class ItemIcons {
                     throw new IOException("Invalid or missing icon");
             }
             if (zip.getEntry("atlas.png") == null) throw new IOException("Missing atlas");
-            ids = Set.of(names);
+            return Set.of(names);
         }
     }
 
@@ -62,31 +84,59 @@ public final class ItemIcons {
         }
     }
 
-    public static void publish(BlueMapAPI api) throws IOException {
-        if (ids.isEmpty() || !ConfigManager.get().itemIcons()) return;
-        publish(api.getWebApp().getWebRoot());
+    public static synchronized void publish(BlueMapAPI api) {
+        cancel();
+        if (worker == null) return;
+        if (!ConfigManager.get().itemIcons()) {
+            ids = Set.of();
+            return;
+        }
+        var web = api.getWebApp().getWebRoot();
+        var source = cache;
+        pending = worker.submit(() -> {
+            try {
+                var file = source.prepare();
+                var names = validate(file);
+                publish(web, file, names);
+                synchronized (ItemIcons.class) {
+                    if (cache != source || Thread.currentThread().isInterrupted()) return;
+                    ids = names;
+                }
+                LOG.info("Published {} item icons from {}", names.size(), file);
+                SignManager.refreshIcons();
+            } catch (Exception e) {
+                if (!Thread.currentThread().isInterrupted())
+                    LOG.warn("Cannot publish item icons. Keeping existing pins. {}", e.toString(), e);
+            }
+        });
     }
 
-    static void publish(Path web) throws IOException {
+    private static void publish(Path web, Path pack, Set<String> ids) throws IOException {
         var dir = web.resolve("signmarkers");
         var items = Files.createDirectories(dir.resolve("items"));
         try (var zip = new ZipFile(pack.toFile())) {
-            for (String id : ids) write(items.resolve(id + ".png"), read(zip, id + ".png"));
+            for (String id : ids) {
+                if (Thread.currentThread().isInterrupted()) throw new java.io.InterruptedIOException();
+                write(items.resolve(id + ".png"), read(zip, id + ".png"));
+            }
             write(dir.resolve("atlas.png"), read(zip, "atlas.png"));
-            write(dir.resolve("items.json"), new Gson().toJson(idsInOrder(zip)).getBytes(UTF_8));
+            write(dir.resolve("items.json"), new Gson().toJson(idsInOrder(zip, ids)).getBytes(UTF_8));
         }
         for (String file : List.of("icons.html", "icons.css", "icons.js")) {
             try (var stream = ItemIcons.class.getResourceAsStream("/reference/" + file)) {
                 if (stream == null) throw new IOException("Missing page resource " + file);
                 var bytes = stream.readAllBytes();
-                if (file.equals("icons.html"))
-                    bytes = new String(bytes, UTF_8).replace("BlueMap Sign Markers", siteName).getBytes(UTF_8);
+                if (file.equals("icons.html")) {
+                    var html = new String(bytes, UTF_8).replace("BlueMap Sign Markers", siteName);
+                    if (!ConfigManager.get().dynamicCategories()) html = html.replace("[Pin:Farm]", "[poi]");
+                    bytes = html.getBytes(UTF_8);
+                }
                 write(dir.resolve(file), bytes);
             }
         }
     }
 
-    private static String[] idsInOrder(ZipFile zip) throws IOException {
+    private static String[] idsInOrder(ZipFile zip, Set<String> ids) throws IOException {
         var names = new Gson().fromJson(new String(read(zip, "items.json"), UTF_8), String[].class);
         if (!ids.equals(Set.of(names))) throw new IOException("Icon pack changed. Restart to load it.");
         return names;

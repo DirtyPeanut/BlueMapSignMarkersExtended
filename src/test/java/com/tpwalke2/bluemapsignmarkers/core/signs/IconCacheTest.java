@@ -1,0 +1,66 @@
+package com.tpwalke2.bluemapsignmarkers.core.signs;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.*;
+import java.nio.file.attribute.FileTime;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class IconCacheTest {
+    static void client(Path dir) throws IOException {
+        var data = Files.createDirectories(dir.resolve("test data"));
+        Files.writeString(dir.resolve("core.conf"), "# data: ignored\ndata = \"" +
+                data.toString().replace('\\','/') + "\" # relative to server\n");
+        try (var zip = new ZipOutputStream(Files.newOutputStream(data.resolve("minecraft-client-26.3.jar")))) {
+            zip.putNextEntry(new ZipEntry("assets/minecraft/items/carrot.json"));
+            zip.write("""
+                    {"model":{"type":"minecraft:model","model":"minecraft:item/carrot"}}
+                    """.getBytes());
+            zip.putNextEntry(new ZipEntry("assets/minecraft/models/item/carrot.json"));
+            zip.write("""
+                    {"textures":{"layer0":"minecraft:item/carrot"}}
+                    """.getBytes());
+            zip.putNextEntry(new ZipEntry("assets/minecraft/textures/item/carrot.png"));
+            var texture = new BufferedImage(1,1,BufferedImage.TYPE_INT_ARGB);
+            texture.setRGB(0,0,0xffee8800);
+            ImageIO.write(texture,"png",zip);
+        }
+    }
+
+    @Test
+    void reuseRepairAndOverride(@TempDir Path dir) throws Exception {
+        var cache = new IconCache(dir,dir,"26.3");
+        assertEquals(Path.of("bluemap/minecraft-client-26.3.jar"),cache.client());
+        client(dir);
+        var pack = cache.prepare();
+        assertEquals(Set.of("carrot"), ItemIcons.validate(pack));
+        Files.setLastModifiedTime(pack, FileTime.fromMillis(100000));
+        var stamp = Files.getLastModifiedTime(pack);
+        assertEquals(pack,cache.prepare());
+        assertEquals(stamp,Files.getLastModifiedTime(pack));
+        Files.writeString(pack,"partial");
+        assertEquals(Set.of("carrot"),ItemIcons.validate(cache.prepare()));
+        assertThrows(IOException.class, () -> new IconCache(dir,dir,"26.4.1").prepare());
+        var custom = Files.copy(pack,dir.resolve("item-icons.zip"));
+        Files.delete(cache.client());
+        assertEquals(custom,cache.prepare());
+    }
+
+    @Test
+    void failedRenderLeavesNoPartialPack(@TempDir Path dir) throws Exception {
+        client(dir);
+        var cache = new IconCache(dir,dir,"26.3");
+        Files.writeString(cache.client(),"invalid");
+        assertThrows(IOException.class,cache::prepare);
+        try (var files = Files.list(dir.resolve("cache"))) {
+            assertEquals(0,files.count());
+        }
+    }
+}

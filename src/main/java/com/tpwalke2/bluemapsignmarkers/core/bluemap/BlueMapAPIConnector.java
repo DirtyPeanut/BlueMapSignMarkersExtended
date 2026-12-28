@@ -395,6 +395,7 @@ public class BlueMapAPIConnector {
     }
 
     private void onDisable(BlueMapAPI api) {
+        com.tpwalke2.bluemapsignmarkers.core.signs.ItemIcons.cancel();
         lastShutdownConfirmedClean = markerActionQueue.shutdown();
     }
 

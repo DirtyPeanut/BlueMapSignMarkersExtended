@@ -104,7 +104,8 @@ public class ConfigProvider {
 
         if (!file.exists()) {
             LOGGER.info("Config file does not yet exist, creating defaults...");
-            var result = new BMSMConfigV2();
+            var result = new BMSMConfigV2(new MarkerGroup[]{MarkerGroup.DEFAULT_POI_GROUP},
+                    BMSMConfigV2.DEFAULT_SHUTDOWN_AWAIT_SECONDS, false, true, List.of());
             saveConfig(result, configPath);
             return result;
         }
