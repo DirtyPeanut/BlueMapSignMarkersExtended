@@ -75,15 +75,19 @@ public class BlueMapAPIConnector {
     private final Consumer<BlueMapAPI> onEnableListener = this::onEnable;
     private final Consumer<BlueMapAPI> onDisableListener = this::onDisable;
 
+    // Track only our visible dynamic layers, once per map and normalized category.
+    private final DynamicLayerOrder dynamicOrder = new DynamicLayerOrder();
+
     // Pairs a cached MarkerSet with the real BlueMapMap id it came from - markerSetsCache used to
     // flatten this to a bare List<MarkerSet>, losing per-map identity that render-bounds gating
     // needs at apply-time.
     private record MappedMarkerSet(String mapId, MarkerSet markerSet, BlueMapMap map, String dynamicId) {
-        void syncVisibility() {
+        void syncVisibility(DynamicLayerOrder order) {
             if (dynamicId == null) return;
             // An edit can remove and add in the same layer in one transition.
             if (markerSet.getMarkers().isEmpty()) map.getMarkerSets().remove(dynamicId, markerSet);
             else map.getMarkerSets().putIfAbsent(dynamicId, markerSet);
+            order.sync(mapId, markerSet, ConfigManager.get());
         }
     }
 
@@ -122,6 +126,7 @@ public class BlueMapAPIConnector {
     // queued on it. A config reload only needs stale MarkerSet entries evicted so the next getMarkerSets()
     // call re-derives them (icon/offset/visibility/name) from the reloaded MarkerGroup.
     public void clearMarkerSetsCache() {
+        dynamicOrder.clear();
         markerSetsCache = new ConcurrentHashMap<>();
         renderMaskCache = new ConcurrentHashMap<>();
     }
@@ -138,6 +143,7 @@ public class BlueMapAPIConnector {
                 ConfigManager.get().getShutdownAwaitSeconds()
         );
 
+        dynamicOrder.clear();
         markerSetsCache = new ConcurrentHashMap<>();
         renderMaskCache = new ConcurrentHashMap<>();
     }
@@ -253,7 +259,7 @@ public class BlueMapAPIConnector {
             } else {
                 markers.remove(markerIdentifier.getId());
             }
-            decision.getKey().syncVisibility();
+            decision.getKey().syncVisibility(dynamicOrder);
         });
     }
 
@@ -271,7 +277,7 @@ public class BlueMapAPIConnector {
         LOGGER.debug("Marker sets found.");
         return () -> markerSets.get().forEach(mapped -> {
             effect.accept(mapped.markerSet().getMarkers());
-            mapped.syncVisibility();
+            mapped.syncVisibility(dynamicOrder);
         });
     }
 
@@ -424,14 +430,14 @@ public class BlueMapAPIConnector {
                         .builder()
                         .label(markerSetIdentifier.markerGroup().name())
                         .defaultHidden(markerSetIdentifier.markerGroup().defaultHidden())
-                        .sorting(markerSetIdentifier.markerGroup().sorting())
+                        .sorting(group.dynamic() ? ConfigManager.get().dynamicCategorySorting() : group.sorting())
                         .toggleable(markerSetIdentifier.markerGroup().toggleable())
                         .build();
                 blueMapMap.getMarkerSets().putIfAbsent(id, markerSet);
             } else {
                 markerSet.setLabel(markerSetIdentifier.markerGroup().name());
                 markerSet.setDefaultHidden(markerSetIdentifier.markerGroup().defaultHidden());
-                markerSet.setSorting(markerSetIdentifier.markerGroup().sorting());
+                if (!group.dynamic()) markerSet.setSorting(group.sorting());
                 markerSet.setToggleable(markerSetIdentifier.markerGroup().toggleable());
             }
             markerSetsToReturn.add(new MappedMarkerSet(blueMapMap.getId(), markerSet, blueMapMap, group.dynamic() ? id : null));

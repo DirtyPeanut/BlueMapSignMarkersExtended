@@ -28,6 +28,8 @@ If you **only** want player-defined layers, use this instead.
 {
   "markerGroups": [],
   "dynamicCategories": true,
+  "dynamicCategorySorting": 100,
+  "sortDynamicCategoriesAlphabetically": true,
   "reservedCategories": [],
   "itemIcons": true,
   "showIconButton": true,
@@ -45,6 +47,8 @@ Please replant
 ```
 
 The first player to use `[Pin:Farm]` creates the **Farm** layer. Other players can add their own pins to it. When the last visible marker is gone, the layer goes away too.
+
+BlueMap lists player-created layers alphabetically starting at priority 100. You can [change the order](docs/configuration.md#layer-order) without changing the signs.
 
 See the [player guide](docs/player-guide.md) for routes and boundaries. The [configuration reference](docs/configuration.md) shows how to keep fixed groups and reserve names for other plugins.
 

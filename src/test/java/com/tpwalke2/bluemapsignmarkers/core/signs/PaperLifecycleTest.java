@@ -300,6 +300,25 @@ class PaperLifecycleTest {
     }
 
     @Test
+    void categoryOrderSettings(@TempDir Path dir) throws Exception {
+        ConfigProvider.setDataFolder(dir);
+        var file = dir.resolve("BMSM-Core.json");
+        ConfigManager.reload();
+        assertTrue(Files.readString(file).contains("dynamicCategorySorting"));
+        assertTrue(Files.readString(file).contains("sortDynamicCategoriesAlphabetically"));
+        for (String json : List.of("{}", """
+                {"dynamicCategorySorting":1.5,"sortDynamicCategoriesAlphabetically":"false"}
+                """, """
+                {"dynamicCategorySorting":2147483648,"sortDynamicCategoriesAlphabetically":1}
+                """)) {
+            Files.writeString(file, json);
+            ConfigManager.reload();
+            assertEquals(100, ConfigManager.get().dynamicCategorySorting());
+            assertTrue(ConfigManager.get().sortDynamicCategoriesAlphabetically());
+        }
+    }
+
+    @Test
     void dynamicLifecycle(@TempDir Path dir) throws Exception {
         ConfigProvider.setDataFolder(dir);
         var settings = dir.resolve("BMSM-Core.json");
@@ -339,9 +358,27 @@ class PaperLifecycleTest {
                             : ("signmarkers/items/" + item + ".png").equals(poi.getIconAddress());
                 });
             }
+            var other = new SignEntry(new SignEntryKey(2, 65, 1, "example:custom"), PlayerIds.UNKNOWN,
+                    null, null, 2, new String[]{"[Pin:Art]", "Studio"}, new String[]{""}, "BLACK", "BLACK");
+            String art = "bmsm-category-art";
+            assertEquals(100, api.sets.get(id).getSorting());
+            SignManager.addOrUpdate(other);
+            await(() -> api.sets.get(id).getSorting() == 101);
+            assertEquals(100, api.sets.get(art).getSorting());
+            SignManager.remove(other.key());
+            await(() -> api.sets.get(id).getSorting() == 100 && !api.sets.containsKey(art));
+            SignManager.addOrUpdate(other);
+            await(() -> api.sets.get(id).getSorting() == 101);
             api.disable();
+            Files.writeString(settings, """
+                {"markerGroups":[],"dynamicCategories":true,"itemIcons":true,"reservedCategories":["Home"],
+                 "dynamicCategorySorting":-27,"sortDynamicCategoriesAlphabetically":false}
+                """);
             api.sets.clear();
             api.enable();
+            await(() -> api.sets.containsKey(art) && api.sets.containsKey(id)
+                    && api.sets.get(art).getSorting() == -27 && api.sets.get(id).getSorting() == -27);
+            SignManager.remove(other.key());
             await(() -> api.sets.containsKey(id) && !api.sets.get(id).getMarkers().isEmpty());
             SignManager.remove(pin("").key());
             await(() -> !api.sets.containsKey(id));

@@ -42,7 +42,7 @@ Community Farm
 Please replant
 ```
 
-Now anyone can use `[Pin:Farm]` to add another farm to the same layer. Open **Menu > Markers** to turn all the farm pins on or off.
+Now anyone can use `[Pin:Farm]` to add another farm to the same layer. Open **Menu > Markers** to turn all the farm pins on or off. By default, player-created layers are listed alphabetically.
 
 ![Two Farm pins in the same layer, with separate switches for Market and Harbor](images/layers.jpg)
 

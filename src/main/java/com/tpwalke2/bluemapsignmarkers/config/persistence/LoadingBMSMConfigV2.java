@@ -6,6 +6,11 @@ import com.tpwalke2.bluemapsignmarkers.config.models.BMSMConfigV2;
 import com.tpwalke2.bluemapsignmarkers.core.markers.MarkerGroup;
 
 public final class LoadingBMSMConfigV2 {
+    private JsonElement dynamicCategorySorting;
+    private JsonElement sortDynamicCategoriesAlphabetically;
+    public JsonElement dynamicCategorySorting() { return dynamicCategorySorting; }
+    public JsonElement sortDynamicCategoriesAlphabetically() { return sortDynamicCategoriesAlphabetically; }
+
     private JsonElement dynamicCategories;
     private JsonElement itemIcons;
     private JsonElement showIconButton = new JsonPrimitive(true);

@@ -5,6 +5,12 @@ import com.tpwalke2.bluemapsignmarkers.core.markers.MarkerGroup;
 public final class BMSMConfigV2 {
     public static final int DEFAULT_SHUTDOWN_AWAIT_SECONDS = 5;
 
+    public static final int DEFAULT_DYNAMIC_SORTING = 100;
+    private int dynamicCategorySorting = DEFAULT_DYNAMIC_SORTING;
+    private boolean sortDynamicCategoriesAlphabetically = true;
+    public int dynamicCategorySorting() { return dynamicCategorySorting; }
+    public boolean sortDynamicCategoriesAlphabetically() { return sortDynamicCategoriesAlphabetically; }
+
     private boolean dynamicCategories;
     private boolean itemIcons;
     private boolean showIconButton = true;
@@ -17,7 +23,14 @@ public final class BMSMConfigV2 {
 
     public BMSMConfigV2(MarkerGroup[] groups, int timeout, boolean dynamic, boolean icons, boolean button,
                         java.util.List<String> reserved) {
+        this(groups, timeout, dynamic, icons, button, reserved, DEFAULT_DYNAMIC_SORTING, true);
+    }
+
+    public BMSMConfigV2(MarkerGroup[] groups, int timeout, boolean dynamic, boolean icons, boolean button,
+                        java.util.List<String> reserved, int sorting, boolean alphabetical) {
         this(groups, timeout);
+        dynamicCategorySorting = sorting;
+        sortDynamicCategoriesAlphabetically = alphabetical;
         dynamicCategories = dynamic;
         itemIcons = icons;
         showIconButton = button;

@@ -150,7 +150,8 @@ public class ConfigProvider {
             validateMarkerGroups(markerGroups);
 
             return new BMSMConfigV2(markerGroups, resolveShutdownAwaitSeconds(result.getShutdownAwaitSeconds()),
-                    result.dynamicCategories(), result.itemIcons(), result.showIconButton(), result.reservedCategories());
+                    result.dynamicCategories(), result.itemIcons(), result.showIconButton(), result.reservedCategories(),
+                    dynamicSorting(result.dynamicCategorySorting()), alphabetical(result.sortDynamicCategoriesAlphabetically()));
 
         } catch (Exception e) {
             LOGGER.error("Failed to load config:", e);
@@ -184,6 +185,27 @@ public class ConfigProvider {
         }
 
         return value;
+    }
+
+    private static int dynamicSorting(JsonElement value) {
+        if (value != null && !value.isJsonNull()) {
+            if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
+                try {
+                    return value.getAsBigDecimal().intValueExact();
+                } catch (ArithmeticException | NumberFormatException ignored) {
+                    // Invalid values should only reset this setting.
+                }
+            }
+            LOGGER.warn("Invalid dynamicCategorySorting, using {}", BMSMConfigV2.DEFAULT_DYNAMIC_SORTING);
+        }
+        return BMSMConfigV2.DEFAULT_DYNAMIC_SORTING;
+    }
+
+    private static boolean alphabetical(JsonElement value) {
+        if (value == null || value.isJsonNull()) return true;
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()) return value.getAsBoolean();
+        LOGGER.warn("Invalid sortDynamicCategoriesAlphabetically, using true");
+        return true;
     }
 
     private static void validateMarkerGroups(MarkerGroup[] markerGroups) {

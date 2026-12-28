@@ -14,6 +14,8 @@ The [player guide](docs/player-guide.md) has signs you can copy.
 
 ### For server owners
 
+- Player-created layers now sort alphabetically starting at 100. [Change the starting number or turn off alphabetical sorting](docs/configuration.md#layer-order) in `BMSM-Core.json`.
+
 - Keep your fixed groups or let players create categories alongside them. You can reserve names that another plugin uses.
 - The plugin generates icons from the Minecraft client BlueMap already has. You can supply your own pack, change the page title or hide the map button.
 - The plugin tracks signs as chunks load and saves changes every 1,200 ticks. If it can't read a region file, it leaves the original alone.

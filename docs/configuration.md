@@ -26,6 +26,8 @@ Here's what you get on a new server. The generated file may list more settings. 
     {"prefix": "[poi]", "name": "Points of Interest"}
   ],
   "dynamicCategories": false,
+  "dynamicCategorySorting": 100,
+  "sortDynamicCategoriesAlphabetically": true,
   "reservedCategories": [],
   "itemIcons": true,
   "showIconButton": true,
@@ -37,6 +39,8 @@ Here's what you get on a new server. The generated file may list more settings. 
 | --- | --- | --- |
 | `markerGroups` | One `[poi]` group | Ordered list of [static groups](#static-groups). An empty array disables static matches. |
 | `dynamicCategories` | `false` | Accept player-defined tags after checking static groups. |
+| `dynamicCategorySorting` | `100` | Integer priority for the first player-created layer. Lower numbers appear first. |
+| `sortDynamicCategoriesAlphabetically` | `true` | Sort player-created layers A to Z on each map. Set to `false` to give them all the same priority. |
 | `reservedCategories` | `[]` | Names without brackets to exclude while dynamic categories are enabled. See the example below. |
 | `itemIcons` | `true` | Parse item codes on pins and publish icons and the searchable reference. **Omitting this key in an existing JSON file means false.** |
 | `showIconButton` | `true` | Add **Sign icons** to BlueMap when icons are published. Omitted keys also default to true. Set false to hide the button while keeping the page. |
@@ -52,6 +56,8 @@ To upgrade without losing existing groups, keep your current `markerGroups` and 
     {"prefix": "[info]", "name": "Visitor information"}
   ],
   "dynamicCategories": true,
+  "dynamicCategorySorting": 100,
+  "sortDynamicCategoriesAlphabetically": true,
   "reservedCategories": ["Gate"],
   "itemIcons": true,
   "showIconButton": true,
@@ -64,6 +70,16 @@ To upgrade without losing existing groups, keep your current `markerGroups` and 
 - Other signs use the first matching static group on the first nonempty line of a side. If none matches, the parser tries a complete typed tag. A broad static regex can capture typed tags.
 
 If a player uses `[Pin:Farm]` and `[Area:farm]`, both show up under **Farm**. See [how players draw routes and boundaries](player-guide.md#draw-a-route-or-boundary). The plugin uses a 3-pixel stroke (`#2DACEAFF`) and fill `#2DACEA44` where applicable. Players can dye dynamic geometry. Static group settings apply only to their own groups.
+
+## Layer order
+
+Open **Menu > Markers** on BlueMap. With the defaults, a fixed group at priority 0 appears before the player-created layers. If players create **Park** first and **Farm** later, Farm gets 100 and Park moves to 101. A pin and an area named Farm share one spot. If the last Farm marker disappears, Park moves back to 100.
+
+To put the first player layer at 50, set `dynamicCategorySorting` to `50`. Leave room for new categories before the next fixed group. Each fixed group keeps its own `sorting` value. This plugin leaves other plugins' priorities alone.
+
+If you set `sortDynamicCategoriesAlphabetically` to `false`, every player layer gets the starting number. BlueMap decides the order of ties. Use signed 32-bit integers. Priorities stop at 2147483647. Missing or invalid settings fall back to the defaults above, including on older servers.
+
+Run `/bluemap reload` after editing, then refresh your map.
 
 ## Static groups
 
