@@ -45,6 +45,8 @@ jobs:
             ${{ runner.os }}-bluemapsignmarkers-
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
+      - name: Test BlueMap sidebar labels
+        run: node --test src/test/js/labels.test.cjs
       - name: run unit tests
         run: ./gradlew test
       - name: summarize test results

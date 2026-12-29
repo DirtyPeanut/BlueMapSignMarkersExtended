@@ -133,6 +133,15 @@ public final class ItemIcons {
         } catch (Exception ex) {
             LOG.warn("Could not register sign tooltip styles", ex);
         }
+        try (var script = ItemIcons.class.getResourceAsStream("/reference/labels.js")) {
+            if (script == null) throw new IOException("Missing labels.js");
+            var app = api.getWebApp();
+            var bytes = script.readAllBytes();
+            write(app.getWebRoot().resolve("signmarkers/labels.js"), bytes);
+            app.registerScript("signmarkers/labels.js?v=" + Integer.toHexString(Arrays.hashCode(bytes)));
+        } catch (Exception ex) {
+            LOG.warn("Could not register sign marker list labels", ex);
+        }
         if (!ConfigManager.get().itemIcons()) {
             published = EMPTY;
             return;

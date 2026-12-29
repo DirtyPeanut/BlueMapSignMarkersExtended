@@ -54,6 +54,13 @@ class PaperLifecycleTest {
         Path web;
         final List<String> styles = new java.util.concurrent.CopyOnWriteArrayList<>();
         final List<String> scripts = new java.util.concurrent.CopyOnWriteArrayList<>();
+        void checkScripts(boolean withButton) {
+            assertTrue(scripts.getFirst().startsWith("signmarkers/labels.js?v="));
+            assertTrue(Files.isRegularFile(web.resolve("signmarkers/labels.js")));
+            assertEquals(withButton ? List.of("signmarkers/button.js") : List.of(),
+                    scripts.subList(1, scripts.size()));
+        }
+
         public WebApp getWebApp() {
             if (web == null) throw new UnsupportedOperationException();
             return (WebApp) Proxy.newProxyInstance(WebApp.class.getClassLoader(), new Class<?>[]{WebApp.class},
@@ -122,8 +129,8 @@ class PaperLifecycleTest {
             assertTrue(Files.readString(api.web.resolve("signmarkers/icons.html")).contains("[poi]"));
             assertTrue(Files.isRegularFile(api.web.resolve("signmarkers/items/carrot.png")));
             assertFalse(Files.exists(dir.resolve("item-icons.zip")));
-            assertEquals(List.of("signmarkers/button.js"), api.scripts);
-            assertTrue(Files.readString(api.web.resolve(api.scripts.getFirst())).contains("signmarkers/icons.html"));
+            api.checkScripts(true);
+            assertTrue(Files.readString(api.web.resolve("signmarkers/button.js")).contains("signmarkers/icons.html"));
         } finally {
             ItemIcons.stop();
             SignManager.stop();
@@ -146,7 +153,7 @@ class PaperLifecycleTest {
         try {
             ItemIcons.publish(api);
             await(ItemIcons::ready);
-            assertTrue(api.scripts.isEmpty());
+            api.checkScripts(false);
             assertFalse(Files.exists(api.web.resolve("signmarkers/button.js")));
             assertTrue(Files.isRegularFile(api.web.resolve("signmarkers/icons.html")));
             assertTrue(ItemIcons.contains("carrot"));
@@ -293,7 +300,7 @@ class PaperLifecycleTest {
             assertTrue(css.contains("top: calc(-4px - var(--bmsm-anchor))"));
             assertTrue(css.contains(".bmsm-anchor-16 { --bmsm-anchor: 16px; }"));
             assertTrue(css.contains(".bmsm-anchor-37 { --bmsm-anchor: 37px; }"));
-            assertTrue(api.scripts.isEmpty());
+            api.checkScripts(false);
         } finally {
             ItemIcons.stop();
         }
@@ -407,8 +414,8 @@ class PaperLifecycleTest {
         var api = new Maps();
         api.web = dir.resolve("web");
         ItemIcons.publish(api);
-        await(() -> !api.scripts.isEmpty());
-        assertEquals(List.of("signmarkers/button.js"), api.scripts);
+        await(() -> api.scripts.contains("signmarkers/button.js"));
+        api.checkScripts(true);
         assertTrue(Files.exists(dir.resolve("web/signmarkers/icons.html")));
         assertTrue(Files.exists(dir.resolve("web/signmarkers/items/carrot.png")));
         assertFalse(ItemIcons.contains("pick"));

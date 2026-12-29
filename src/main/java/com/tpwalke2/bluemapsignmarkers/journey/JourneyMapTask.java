@@ -91,12 +91,17 @@ public final class JourneyMapTask implements Runnable {
                 var layer = map.getMarkerSets().get(pin.layer());
                 if (layer == null || !(layer.getMarkers().get(id) instanceof POIMarker poi)
                         || !poi.getStyleClasses().contains("bmsm-pin")
-                        || !Objects.equals(poi.getLabel(), pin.label())) continue;
+                        || !matchesLabel(poi, pin.label())) continue;
                 result.add(waypoint(pin, id, ItemIcons.itemTexture(poi.getIconAddress())));
                 break;
             }
         }
         return result;
+    }
+
+    static boolean matchesLabel(POIMarker marker, String raw) {
+        // Marker.setLabel escapes only these three characters. Keep the waypoint name raw.
+        return marker.getLabel().equals(raw.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"));
     }
 
     static WaypointStore.Point waypoint(SignManager.Pin pin, String id, String icon) {

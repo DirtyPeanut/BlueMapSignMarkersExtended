@@ -6,6 +6,15 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class JourneyMapTextTest {
+    @Test void matchesBlueMapEncodingWithoutChangingWaypointText() {
+        String raw = "Tom's \"A & B\" <Ruins> &lt;";
+        var marker = de.bluecolored.bluemap.api.markers.POIMarker.builder()
+                .label(raw).position(1.0, 64.0, 3.0).build();
+        assertTrue(JourneyMapTask.matchesLabel(marker, raw));
+        assertFalse(JourneyMapTask.matchesLabel(marker, marker.getLabel()));
+        assertEquals(raw, point(raw, raw).name());
+    }
+
     private WaypointStore.Point point(String label, String detail) {
         var key = new SignEntryKey(1, 64, 3, "minecraft:overworld");
         return JourneyMapTask.waypoint(new SignManager.Pin(key, "parks", "Parks", label, detail), "x1_y64_z3", null);
