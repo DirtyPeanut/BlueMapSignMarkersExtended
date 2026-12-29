@@ -6,9 +6,9 @@ Versions use four numbers for milestone, major feature, minor feature and bug fi
 
 BlueMap's marker list now shows the full name on multiline signs. A sign with "Ancient Ruins" on one line and "of the North" on the next appears as "Ancient Ruins of the North" in the list. Click the pin and the message still appears on two lines.
 
-The updated 0.9.1.1 build also shows angle brackets and ampersands as written in the marker list. Pins with those characters now sync to JourneyMap too.
+The marker list also shows angle brackets and ampersands as written. Pins with those characters now sync to JourneyMap too.
 
-If you already installed 0.9.1.1, replace the previous JAR and restart Paper. Refresh BlueMap to load the fix. Existing signs update automatically.
+Existing signs update automatically.
 
 ## 0.9.1 beta
 
