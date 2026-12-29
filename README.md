@@ -6,7 +6,7 @@ An independent Paper port of [Tom Walker's BlueMap Sign Markers for Fabric](http
 
 Server owners can let players create their own map layers and choose an icon for each pin.
 
-**[Download 0.9.1 beta on Hangar](https://hangar.papermc.io/DirtyPeanut/BlueMapSignMarkersExtended/versions/0.9.1)** · [Player guide](docs/player-guide.md) · [Server settings](docs/configuration.md) · [What's new](CHANGELOG.md)
+**[Download 0.9.1.1 beta on GitHub](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/releases/tag/v0.9.1.1)** · [Hangar](https://hangar.papermc.io/DirtyPeanut/BlueMapSignMarkersExtended) · [Player guide](docs/player-guide.md) · [Server settings](docs/configuration.md) · [What's new](CHANGELOG.md)
 
 ## What was ported from the original?
 
@@ -41,7 +41,7 @@ Requires Paper, BlueMap and Java 25. Players can join with vanilla Minecraft. On
 Tested with BlueMap 5.31 on Paper 26.3 build 278 and Paper 26.4.1 beta build 93. JourneyMap sync was tested with JourneyMap 6.0.12 on Paper 26.3.
 
 1. Install BlueMap for Paper and make sure the map works.
-2. Download the [plugin JAR from Hangar](https://hangar.papermc.io/DirtyPeanut/BlueMapSignMarkersExtended/versions/0.9.1) and put it in the server's `plugins/` folder. Remove the previous Sign Markers JAR if you're updating.
+2. Download the plugin JAR from GitHub or Hangar and put it in the server's `plugins/` folder. Remove the previous Sign Markers JAR if you're updating.
 3. Restart Paper. With the default settings, a sign with `[poi]` on the first line and a name on the second shows up under **Points of Interest** on BlueMap.
 
 Existing signs with matching tags can show up as chunks load. Anyone with access to the map can read those signs and see their locations.

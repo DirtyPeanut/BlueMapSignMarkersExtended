@@ -61,8 +61,16 @@ public class SignTransitionResolver {
         }
 
         var side = entry.frontText().prefix() != null ? entry.frontText() : entry.backText();
-        if (group.type() == MarkerGroupType.POI && ItemIcons.contains(side.icon()))
-            group = group.withItem(side.icon());
+        if (group.type() == MarkerGroupType.POI) {
+            if (ItemIcons.contains(side.icon())) group = group.withItem(side.icon());
+            // BlueMap lists only the label. Use the naming side's text, not the combined
+            // FRONT/BACK popup or an unrelated detail from an imported marker.
+            var namingSide = entry.frontText().label().isBlank() ? entry.backText() : entry.frontText();
+            var text = namingSide.detail();
+            if (!label.isBlank() && (text.startsWith(label + "\n") || text.startsWith(label + "\r"))) {
+                label = text.replaceAll("\\R+", " ").strip();
+            }
+        }
         return new Representation(group, label, detail, dye);
     }
 

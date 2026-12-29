@@ -1,5 +1,13 @@
 # What's new in BlueMap Sign Markers Extended
 
+Versions use four numbers for milestone, major feature, minor feature and bug fix, in that order.
+
+## 0.9.1.1 beta
+
+BlueMap's marker list now shows the full name on multiline signs. A sign with "Ancient Ruins" on one line and "of the North" on the next appears as "Ancient Ruins of the North" in the list. Click the pin and the message still appears on two lines.
+
+Existing pins update when the plugin starts. Replace the previous Sign Markers JAR and restart Paper. No sign edits or configuration changes are needed.
+
 ## 0.9.1 beta
 
 JourneyMap now uses the item icon on your sign when it has a matching texture. Change `:carrot:` to `:wheat:` and the same waypoint updates. Remove the code to go back to a regular pin. Existing signs work without an edit.
@@ -10,7 +18,7 @@ The updated 0.9.1 build joins multiline sign names with spaces. Synced waypoints
 
 ## 0.9 beta
 
-This is the first Paper version in this fork. It runs on Paper 26.3 with Java 25 and BlueMap 5.31. See [what changed from the original Fabric mod](README.md#what-the-paper-fork-adds).
+This is the first Paper version in this fork. It runs on Paper 26.3 with Java 25 and BlueMap 5.31. See [what changed from the original Fabric mod](README.md#what-does-extended-add).
 
 ### For players
 

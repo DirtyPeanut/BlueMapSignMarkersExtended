@@ -80,6 +80,32 @@ class SignTransitionResolverTest {
     }
 
     @Test
+    void landmarkListIncludesAllSignLinesButBubbleKeepsLineBreaks() {
+        var parser = new SignLinesParser(List.of(), true, true, List.of());
+        var text = parser.parse(new String[]{"[Pin:Landmarks]", ":oak_boat:", "Ancient Ruins", "of <Unpronouncable>"});
+        var key = new SignEntryKey(1545, 64, 445, MAP);
+        var entry = new SignEntry(key, "unknown", text, new SignLinesParseResult(null, "", ""),
+                0, null, null, "BLACK", "BLACK");
+        var pin = SignTransitionResolver.computeRepresentation(entry, Map.of());
+        var add = assertInstanceOf(AddMarkerAction.class, SignTransitionResolver.computeTransitionAction(
+                List::of, key, null, pin, actionFactory(), false, Map.of()));
+        assertEquals("Ancient Ruins of <Unpronouncable>", add.getLabel());
+        assertEquals("Ancient Ruins\nof <Unpronouncable>", add.getDetail());
+    }
+
+    @Test
+    void editingLaterLinesUpdatesFixedPinLabelWithoutChangingRouteNames() {
+        var group = poiGroup("[poi]");
+        var before = signEntry(1, 2, 3, "[poi]", "Isle of", "Isle of\nMist", 1);
+        var after = signEntry(1, 2, 3, "[poi]", "Isle of", "Isle of\r\n\nSkye", 1);
+        var update = assertInstanceOf(UpdateMarkerAction.class, SignTransitionResolver.computeTransitionAction(
+                List::of, before.key(), rep(before, group), rep(after, group), actionFactory(), false, Map.of()));
+        assertEquals("Isle of Skye", update.getNewLabel());
+        assertEquals("Isle of\r\n\nSkye", update.getNewDetails());
+        assertEquals("Isle of", rep(after, lineGroup("[poi]")).label());
+    }
+
+    @Test
     void noneToNoneIsNoOp() {
         var key = new SignEntryKey(0, 64, 0, MAP);
 
