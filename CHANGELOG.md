@@ -4,31 +4,31 @@ Versions use four numbers for milestone, major feature, minor feature and bug fi
 
 ## 0.9.2.0 beta
 
-**The `/signmarkers` command has been replaced by `/bmsignmarkers`.** Both `/bmsignmarkers` and `/bmsignmarkers icons` show the address of the icon directory in chat. Update any menus or guides that use the old command.
+### What's new
+
+- **Customize the icon directory.** Add your server name, logo, page title and brand colors. You can also supply your own stylesheet.
+- **Link to your own player guide.** Add a link to your server's instructions directly on the icon directory.
+- **Customize the BlueMap button.** Rename or hide the Sign icons button while keeping the directory accessible through chat and direct links.
+- **Reload settings without restarting.** Use `/bmsignmarkers reload` to apply configuration changes and recheck signs in loaded chunks without reloading BlueMap.
+- **Check plugin status.** Use `/bmsignmarkers status` to check BlueMap and JourneyMap connections, tracked signs, icon availability and pending chunk checks.
+
+### Other improvements
+
+- Compatible BlueMap addons can share generated item icons, avoiding duplicate rendering and storage.
+- Better handling of long button labels on smaller screens.
+- Improved error reporting when configuration changes or icon generation fail.
+- Improved JourneyMap waypoint visibility storage compatibility.
+- The icon directory now uses a compass as its default header icon.
 
 ### Upgrading from 0.9.1.1
 
-Replace the JAR and restart Paper. Existing signs and `BMSM-Core.json` require no changes.
+Replace the JAR and restart Paper. Existing signs and marker settings require no changes.
 
-For servers with a custom icon page, update these settings in `config.yml` if present.
+- `/signmarkers` has been replaced by `/bmsignmarkers`.
+- The new `bluemapsignmarkers.reload` permission defaults to operators.
+- If you customized the icon directory, move `reference-site-name` to `web.site-name` and replace `icon-reference-url` with `web.public-url` pointing to your BlueMap root.
 
-- Move `reference-site-name` to `web.site-name`.
-- Replace `icon-reference-url` with `web.public-url`. Use the BlueMap root URL, including any path prefix. For example, the root for `https://example.org/map/signmarkers/icons.html` is `https://example.org/map/`.
-
-### Icon directory
-
-The new `web` settings control the site name, logo, colors, map button and guide link. The default header icon is now a compass.
-
-Sign Markers and BlueMap TradeDirectory can share generated item icons when both are installed. Each plugin works independently. A custom `item-icons.zip` takes priority for Sign Markers only.
-
-### Server commands
-
-- `/bmsignmarkers status` checks the BlueMap connection and shows whether the last icon update failed.
-- `/bmsignmarkers reload` applies configuration changes without reloading BlueMap.
-
-The new `bluemapsignmarkers.reload` permission defaults to operators. The `bluemapsignmarkers.admin` permission alone does not grant reload access.
-
-See [website settings](docs/configuration.md#website-settings) for details.
+[Player guide](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/docs/player-guide.md) · [Server settings](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/docs/configuration.md)
 
 ## 0.9.1.1 beta
 
