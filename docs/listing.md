@@ -25,11 +25,15 @@ Player-created layers and waypoint sharing are off by default. Anyone with map a
 
 ### Documentation
 
-[Installation and upgrades](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended#install) · [Player guide](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/docs/player-guide.md) · [Server settings](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/docs/configuration.md)
+- [Player guide](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/docs/player-guide.md)
+- [Installation](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended#install)
+- [Server configuration](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/docs/configuration.md)
 
-[Permissions](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/docs/configuration.md#permissions) · [JourneyMap setup](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/docs/configuration.md#journeymap) · [Troubleshooting](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/docs/configuration.md#troubleshooting)
+### Project links
 
-[Source code](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended) · [Changelog](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/CHANGELOG.md) · [Report an issue](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/issues) · [MIT license](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/LICENSE)
+- [Source code](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended)
+- [Changelog](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/CHANGELOG.md)
+- [Report an issue](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/issues)
 
 ### Screenshots
 
