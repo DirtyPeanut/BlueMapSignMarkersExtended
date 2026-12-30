@@ -2,7 +2,7 @@
 
 Versions use four numbers for milestone, major feature, minor feature and bug fix, in that order.
 
-## 0.9.2.0 beta
+## 0.9.2.0
 
 ### What's new
 

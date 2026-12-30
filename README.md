@@ -2,80 +2,85 @@
 
 # BlueMap Sign Markers Extended
 
-An independent Paper port of [Tom Walker's BlueMap Sign Markers for Fabric](https://github.com/tpwalke2/BlueMapSignMarkers), with extended features for non-admin players and optional JourneyMap integration.
+Players can add pins, routes and boundaries to BlueMap with signs in Minecraft. This is an independent Paper port of [Tom Walker’s BlueMap Sign Markers for Fabric](https://github.com/tpwalke2/BlueMapSignMarkers).
 
-Server owners can let players create their own map layers and choose an icon for each pin.
-
-**[Latest published release on GitHub](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/releases/latest)** · [Hangar](https://hangar.papermc.io/DirtyPeanut/BlueMapSignMarkersExtended) · [Player guide](docs/player-guide.md) · [Server settings](docs/configuration.md) · [What's new](CHANGELOG.md)
-
-## What was ported from the original?
-
-Put `[poi]` on either side of a regular or hanging sign to mark a spot on BlueMap. Edit the sign and the marker updates. Break the sign and the marker goes away.
-
-Server owners can set up marker groups for pins, lines, areas and volumes. The Paper port also supports custom tags, regular expressions, group icons and dye colors.
-
-## What does Extended add?
-
-- **Player-created layers.** A sign with `[Pin:Farm]` automatically creates a **Farm** layer. Players can share a map layer while keeping their individual routes and boundaries separate.
-- **Item icons.** Put `:carrot:` on a farm sign to mark it with a carrot.
-- **Searchable icon directory.** Built automatically from BlueMap's Minecraft files. Players can browse items and copy their codes from **Sign icons** on BlueMap.
-- **Hidden sign tags and icon codes.** Players see the message in game. The tags and icon codes are still there when they edit the sign.
-- **Expandable map pins.** Click a pin to read the full sign.
-- **Server controls.** Set permissions and limits, reserve layer names and choose the order of layers on the map.
-- **Optional JourneyMap integration.** Share pins and their item icons as global waypoints. New waypoints are hidden by default. Each player can show or hide them individually.
-
-Player-created layers and JourneyMap sync are off by default. Server owners can enable either one independently.
-
-## On BlueMap
-
-![Two farm pins on BlueMap with separate layers for Farm, Market and Harbor](docs/images/layers.jpg)
+**[Download](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/releases/latest)** · [Installation](#install) · [Player guide](docs/player-guide.md) · [Server settings](docs/configuration.md) · [Changelog](CHANGELOG.md)
 
 ![An expanded carrot pin showing Community Farm and Please replant](docs/images/pin.jpg)
 
-![The searchable sign icon directory with suggested Minecraft items grouped by category](docs/images/icons.jpg)
+## Features
+
+### What was ported from the original?
+
+Place a regular or hanging sign with a configured tag on either side. Editing the sign updates the marker. Breaking the sign removes it. Server owners can define groups for pins, lines, areas and volumes with custom tags, regular expressions, group icons and dye colors.
+
+### What does Extended add?
+
+| Feature | How it works |
+| --- | --- |
+| Player-created layers | Players can share a layer such as `[Pin:Farm]` while keeping their routes and boundaries separate. |
+| Item icons | Choose an icon per pin. For example, `:carrot:` marks a farm with a carrot. |
+| Icon directory | Search Minecraft items in **Sign icons** on BlueMap and copy their codes. |
+| Sign text | Hide tags and icon codes in game while keeping them available when editing. |
+| Expandable pins | Click a pin to read the full message. |
+| Server settings | Set permissions and limits, reserve layer names and arrange layers on the map. |
+| JourneyMap | Share pins and item icons as global waypoints. Players choose which ones to display. |
+
+## Compatibility
+
+| Component | Requirement | Tested versions |
+| --- | --- | --- |
+| Paper | Required | 26.3 build 278 and 26.4.1 beta build 93 |
+| Java | Required | 25 |
+| BlueMap | Required | 5.31 |
+| JourneyMap | Optional. Shares sign waypoints | 6.0.12 |
+
+Players can join with vanilla Minecraft. Only players who want JourneyMap waypoints need the client mod. The Paper plugin runs independently of the Fabric mod.
 
 ## Install
 
-Requires Paper, BlueMap and Java 25. Players can join with vanilla Minecraft. Only players who want to see waypoints in JourneyMap need the client mod.
+1. Install BlueMap on Paper and verify that the map opens in a browser.
+2. Stop Paper. Place the [release JAR](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/releases/latest) in `plugins/`. If updating, read the [upgrade notes](docs/configuration.md#upgrading-from-09-through-0911) and replace the old JAR.
+3. Start Paper. As an operator, run `/bmsignmarkers status` to check the connection and item icons.
+4. Put `[poi]` on the first line of a sign and `Community Farm` on the second. Look under **Points of Interest** on BlueMap.
 
-Tested with Java 25 and BlueMap 5.31 on Paper 26.3 build 278 and Paper 26.4.1 beta build 93. Server-side waypoint sync was tested with JourneyMap 6.0.12 for each Minecraft version.
+## Documentation
 
-1. Install BlueMap for Paper and make sure the map works.
-2. Download the plugin JAR from GitHub or Hangar and put it in the server's `plugins/` folder. Remove the previous Sign Markers JAR if you're updating.
-3. Restart Paper. With the default settings, a sign with `[poi]` on the first line and a name on the second shows up under **Points of Interest** on BlueMap.
+### For players
 
-Existing signs with matching tags can show up as chunks load. Anyone with access to the map can read those signs and see their locations.
+- [Place a pin](docs/player-guide.md)
+- [Choose an item icon](docs/player-guide.md#how-do-i-pick-an-icon)
+- [Create a shared layer](docs/player-guide.md#can-i-make-my-own-category)
+- [Draw a route or boundary](docs/player-guide.md#draw-a-route-or-boundary)
 
-### Upgrading from 0.9 through 0.9.1.1
+### For server owners
 
-Keep the existing `plugins/BlueMapSignMarkers/` folder, including your signs, icon overrides and JourneyMap settings. Back it up before replacing the JAR. Update any links or command menus from `/signmarkers icons` to `/bmsignmarkers icons`. If you customized the website, move `reference-site-name` to `web.site-name` and replace `icon-reference-url` with `web.public-url`. Use the BlueMap root, including any path prefix. Leave these settings unset if you used the defaults. BlueMap TradeDirectory is optional.
+- [Server settings](docs/configuration.md) and [commands](docs/configuration.md#commands-and-permissions)
+- [Permissions](docs/configuration.md#permissions) and [limits](docs/configuration.md#limits)
+- [Fixed groups and player-created layers](docs/configuration.md#combine-fixed-and-player-defined-layers)
+- [Icon directory and website settings](docs/configuration.md#website-settings)
+- [JourneyMap setup](docs/configuration.md#journeymap)
+- [Migration and backups](docs/configuration.md#migration-and-backups)
+- [Troubleshooting](docs/configuration.md#troubleshooting)
 
-## Commands and permissions
+## Known limitations
 
-Edit `plugins/BlueMapSignMarkers/config.yml`. Run `/bmsignmarkers reload` and refresh the browser. Use `/bmsignmarkers status` to check the connection and item icons. Restart Paper if you change `web.directory`. JourneyMap sharing is opt-in. Set `web.show-button: false` to hide the map button while keeping the page and command.
+Existing signs with matching tags can appear as chunks load. Anyone with map access can read published signs and see their locations. Review the map before sharing it.
 
-| Command | Permission | Default |
-| --- | --- | --- |
-| `/bmsignmarkers` or `/bmsignmarkers icons` | `bluemapsignmarkers.icons` | Everyone |
-| `/bmsignmarkers status` | `bluemapsignmarkers.admin` | Operators |
-| `/bmsignmarkers reload` | `bluemapsignmarkers.reload` | Operators |
+Player-created layers and JourneyMap sharing are off by default. Before adding JourneyMap to an existing server, [check the world ID setting](docs/configuration.md#keeping-existing-maps-and-waypoints). A different world ID can make existing client maps and waypoints appear to be missing.
 
-## Guides
+## Development
 
-- [Player guide](docs/player-guide.md) covers sign examples, item icons, routes and boundaries.
-- [Server configuration](docs/configuration.md) covers fixed and player-created layers, permissions, limits and migration from Fabric.
-- [JourneyMap setup](docs/configuration.md#journeymap) covers global waypoints and icon sync. If players already use the client mod, [check the world ID setting](docs/configuration.md#keeping-existing-maps-and-waypoints) before adding JourneyMap to the server. Otherwise their existing maps and waypoints may look like they're missing.
+See [Contributing](CONTRIBUTING.md) for the build environment, tests and pull request workflow.
 
-## Build and verify
+## Support and contributing
 
-Use the Gradle wrapper with JDK 25. Run `gradlew.bat clean build` on Windows or `sh gradlew clean build` on Linux and macOS. Install the JAR in `build/libs/` without the `-sources` suffix. See the [changelog](CHANGELOG.md) for the four-part version scheme.
-
-Run `node --test src/test/js/labels.test.cjs` to verify the BlueMap sidebar labels.
-
-To check the build in game, try both sides of a hanging sign. Cancel an edit, dye the sign and remove its support. Check the map after unloading the chunk, running `/bluemap reload` and restarting Paper. If you have multiple maps of the same world, check each map's render mask.
+[Report a bug or request a feature](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/issues/new/choose). Include the plugin version and Paper build with bug reports. Follow the [private reporting instructions](SECURITY.md) for security issues.
 
 ## Credits and license
 
 Based on [Tom Walker's original Fabric mod at 07f045c](https://github.com/tpwalke2/BlueMapSignMarkers/tree/07f045cef4990d8ae3e88d3966ff5e14558f9d41). Released under the [MIT license](LICENSE).
+
+## AI disclosure
 
 The Paper port and extended features were developed with AI assistance. The plugin icon combines the BlueMap logo with Minecraft's sign and paper icons. Screenshots show BlueMap and the plugin's icon directory.

@@ -12,6 +12,7 @@ Look in `plugins/BlueMapSignMarkers/` after you start Paper for the first time.
 | Set up your own tags and icons | [Static groups](#static-groups) |
 | Change the icon page title or link it in chat | [Website settings](#website-settings) |
 | Share sign pins as global waypoints | [JourneyMap](#journeymap) |
+| Update an earlier Paper installation | [Upgrade notes](#upgrading-from-09-through-0911) |
 | Move from Fabric or restore sign data | [Migration and backups](#migration-and-backups) |
 | Find a missing pin or icon | [Troubleshooting](#troubleshooting) |
 
@@ -121,6 +122,16 @@ Each limit starts at `0`, which means unlimited. Use whole numbers. You can chan
 Say you set `maxMarkersPerPlayer` to `20`. A player with 20 signs can still fix a typo. To put up another one, they can erase a tag or break one of their signs. Lowering the limit won’t delete anyone’s markers. If you allow areas or volumes, give players at least three points to finish one.
 
 The counts include tracked signs in unloaded chunks. A route starts counting with its first sign, even before it shows up on the map. Categories become available again when the last sign using them goes away.
+
+## Commands and permissions
+
+Edit `plugins/BlueMapSignMarkers/config.yml`. Run `/bmsignmarkers reload` and refresh the browser. Use `/bmsignmarkers status` to check the connection and item icons. Restart Paper if you change `web.directory`. JourneyMap sharing is opt-in. Set `web.show-button: false` to hide the map button while keeping the page and command.
+
+| Command | Permission | Default |
+| --- | --- | --- |
+| `/bmsignmarkers` or `/bmsignmarkers icons` | `bluemapsignmarkers.icons` | Everyone |
+| `/bmsignmarkers status` | `bluemapsignmarkers.admin` | Operators |
+| `/bmsignmarkers reload` | `bluemapsignmarkers.reload` | Operators |
 
 ## Reloading settings
 
@@ -311,6 +322,10 @@ Animated items use a single frame. Some models are simplified. The plugin logs i
 ## Migration and backups
 
 **Back up your worlds and the entire `plugins/BlueMapSignMarkers/` folder together.** Paper stores the creator, creation time and a block ID on each sign. Keep `signs/` private. Its region files contain text from both sides, dye colors and editor IDs.
+
+### Upgrading from 0.9 through 0.9.1.1
+
+Keep the existing `plugins/BlueMapSignMarkers/` folder, including your signs, icon overrides and JourneyMap settings. Back it up before replacing the JAR. Update any links or command menus from `/signmarkers icons` to `/bmsignmarkers icons`. If you customized the website, move `reference-site-name` to `web.site-name` and replace `icon-reference-url` with `web.public-url`. Use the BlueMap root, including any path prefix. Leave these settings unset if you used the defaults. BlueMap Trade Directory is optional.
 
 ### Moving from Fabric
 

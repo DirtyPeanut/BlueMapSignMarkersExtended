@@ -1,5 +1,7 @@
 # How do I add a pin to BlueMap?
 
+[Installation](../README.md#install) · [Server settings](configuration.md) · [Changelog](../CHANGELOG.md)
+
 Place a sign where you want the pin to show up. You can use either side of a regular sign or a hanging sign.
 
 Let's say you have a community farm and you want people to remember to replant. Put this on your sign.
