@@ -32,45 +32,66 @@ Replace the JAR and restart Paper. Existing signs and marker settings require no
 
 ## 0.9.1.1 beta
 
-BlueMap's marker list now shows the full name on multiline signs. A sign with "Ancient Ruins" on one line and "of the North" on the next appears as "Ancient Ruins of the North" in the list. Click the pin and the message still appears on two lines.
+### What's new
 
-The marker list also shows angle brackets and ampersands as written. Pins with those characters now sync to JourneyMap too.
+- **Read the full pin name in BlueMap's marker list.** Put "Ancient Ruins" on one line and "of the North" on the next. The list shows "Ancient Ruins of the North". Click the pin and the message still appears on two lines.
 
-Existing signs update automatically.
+### Bug fixes
+
+- BlueMap's marker list now shows `&`, `<` and `>` as written on the sign.
+- Pins with those characters in their names now sync to JourneyMap too.
+
+### Upgrading from 0.9.1
+
+Replace the Sign Markers JAR and restart Paper. Existing signs update automatically.
+
+[Player guide](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/v0.9.1.1/docs/player-guide.md) · [Server settings](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/v0.9.1.1/docs/configuration.md)
 
 ## 0.9.1 beta
 
-JourneyMap now uses the item icon on your sign when it has a matching texture. Change `:carrot:` to `:wheat:` and the same waypoint updates. Remove the code to go back to a regular pin. Existing signs work without an edit.
+### What's new
 
-You can now [share sign pins as JourneyMap global waypoints](docs/configuration.md#journeymap). It's off by default. Edit the sign to rename the waypoint or break it to remove it.
+- **See sign pins in JourneyMap.** Server owners can share BlueMap sign pins as global waypoints. Edit a sign to update the waypoint or break it to remove it.
+- **Choose which pins to show.** Shared waypoints start hidden by default. Open **Global** in JourneyMap's waypoint manager and turn on the ones you want.
+- **Use the same item icon on both maps.** JourneyMap uses the matching item texture when available. Change `:carrot:` to `:wheat:` and the waypoint updates. Remove the code to go back to a regular pin.
 
-The updated 0.9.1 build joins multiline sign names with spaces. Synced waypoints start hidden individually. Players can turn them on under **Global** and keep their choices after a restart. If you installed an earlier 0.9.1 beta, replace the JAR and restart Paper.
+### Other improvements and bug fixes
+
+- JourneyMap joins multiple lines of sign text into one waypoint name.
+- Each player keeps their own visibility settings when a sign changes or the server restarts.
+- Existing signs pick up their item icons without an edit.
+
+### Upgrading from 0.9
+
+Replace the Sign Markers JAR and restart Paper. If you're running an earlier 0.9.1 beta, the updated build includes the icon and multiline name fixes. Keep only one Sign Markers JAR in `plugins/`.
+
+JourneyMap sync is off by default. If players already use the client mod, [check the world ID setting](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/v0.9.1/docs/configuration.md#keeping-existing-maps-and-waypoints) before adding JourneyMap to the server. Otherwise their existing maps and waypoints may appear to be missing.
+
+Tested with Java 25 and BlueMap 5.31 on Paper 26.3 and 26.4.1 beta. JourneyMap sync was tested with JourneyMap 6.0.12 on Paper 26.3.
+
+[JourneyMap setup](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/v0.9.1/docs/configuration.md#journeymap) · [Player guide](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/v0.9.1/docs/player-guide.md) · [Server settings](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/v0.9.1/docs/configuration.md)
 
 ## 0.9 beta
 
-This is the first Paper version in this fork. It runs on Paper 26.3 with Java 25 and BlueMap 5.31. See [what changed from the original Fabric mod](README.md#what-does-extended-add).
+### What's new
 
-### For players
+- **Mark a spot on BlueMap.** This is the first Paper release of this fork of [Tom Walker's BlueMap Sign Markers for Fabric](https://github.com/tpwalke2/BlueMapSignMarkers). Put `[poi]` on the first line of a sign and the name below it. Edit the sign to update the pin or break it to remove it.
+- **Pick an icon for each pin.** Put `:carrot:` below the tag on your farm sign. Click **Sign icons** on BlueMap or type `/signmarkers icons` in Minecraft to find more.
+- **Create your own map layers.** If your server allows it, use `[Pin:Farm]` to create a Farm layer. Players can share a layer while keeping their routes and boundaries separate.
+- **Read the sign on the map.** Click a pin to expand the message beside it. In game, marker tags and icon codes stay hidden by default. Open the sign to edit the original lines.
 
-- Signs hide marker tags and icon codes by default. Open the sign to edit the original lines.
+### Other improvements
 
-- **Pick your own icon.** Put `:carrot:` below the tag on your farm sign. Click **Sign icons** on BlueMap or type `/signmarkers icons` in Minecraft to find more.
-- **Make your own map layers** if your server allows it. You can share a layer with other players without connecting their routes to yours.
-- **Click a pin to read the sign.** The bubble expands beside the icon. Each line stays on one line and the tip still points to the sign.
+- Server owners can choose who can create layers, add markers or edit another player's signs. Limits on signs, player-created categories and points per route or boundary are off by default.
+- Keep fixed groups alongside player-created layers and reserve names for other plugins. Player-created layers sort alphabetically starting at priority 100 by default.
+- Sign Markers builds the icon directory from BlueMap's cached Minecraft files. You can supply your own icon pack, change the page title or hide the map button.
+- Run `/bluemap reload` to apply display, limit and icon page changes. If the core configuration fails to load, Sign Markers keeps the last working settings.
+- Sign Markers tracks signs as chunks load and saves changes every 1,200 ticks. If it can't read a region file, it leaves the original alone.
 
-The [player guide](docs/player-guide.md) has signs you can copy.
+### Installation
 
-### For server owners
+Put the Sign Markers JAR in `plugins/` alongside BlueMap and restart Paper. Tested with Java 25 and BlueMap 5.31 on Paper 26.3 and 26.4.1 beta build 93.
 
-- Choose who can start a layer, add a marker or edit someone else’s sign. [See the permissions and limits](docs/configuration.md#permissions).
-- Set a sign limit per player or a point limit for each route or boundary. You can also limit player-created categories. All limits are off by default.
-- Run `/bluemap reload` to pick up changes to the sign display, limits and icon page settings. If the core file fails to load, the plugin keeps the last working settings.
-- Tested on Paper 26.4.1 beta build 93 with BlueMap 5.31 in addition to Paper 26.3.
+Moving from Fabric? [Back up your worlds and sign data together](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/v0.9/docs/configuration.md#migration-and-backups). If your configuration doesn't include `itemIcons`, add `"itemIcons": true` to use item codes. Enable `dynamicCategories` separately to let players create layers.
 
-- Player-created layers now sort alphabetically starting at 100. [Change the starting number or turn off alphabetical sorting](docs/configuration.md#layer-order) in `BMSM-Core.json`.
-
-- Keep your fixed groups or let players create categories alongside them. You can reserve names that another plugin uses.
-- The plugin generates icons from the Minecraft client BlueMap already has. You can supply your own pack, change the page title or hide the map button.
-- The plugin tracks signs as chunks load and saves changes every 1,200 ticks. If it can't read a region file, it leaves the original alone.
-
-**Before upgrading**, [back up your worlds and sign data together](docs/configuration.md#migration-and-backups). If your existing configuration doesn't include `itemIcons`, add `"itemIcons": true` to use item codes. Turn on `dynamicCategories` separately if you want players to create layers.
+[Player guide](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/v0.9/docs/player-guide.md) · [Server settings](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/v0.9/docs/configuration.md)
