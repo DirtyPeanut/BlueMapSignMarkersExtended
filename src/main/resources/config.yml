@@ -1,5 +1,20 @@
-# Share published sign pins with every JourneyMap client on this server.
+# Share published pins with JourneyMap clients. Disable sync before removing the plugin.
 journey-map:
   enabled: false
   # Apply once per player and waypoint. Never change the Global group.
   visible-by-default: false
+
+# BlueMap root URL, including its path prefix. Leave blank to show relative links.
+web:
+  public-url: ''
+  directory: signmarkers
+  site-name: ''
+  page-title: ''
+  # Hide the map button without removing the page or command.
+  show-button: true
+  button-label: ''
+  logo-url: ''
+  guide-url: ''
+  guide-label: ''
+  accent-color: '#6cc349'
+  link-color: '#a0e080'

@@ -1,6 +1,8 @@
 package com.tpwalke2.bluemapsignmarkers.core.signs;
 
 import com.google.gson.Gson;
+import com.tpwalke2.bluemapsignmarkers.WebSettings;
+import com.tpwalke2.bluemapsignmarkers.WebBundle;
 import com.tpwalke2.bluemapsignmarkers.config.ConfigManager;
 import de.bluecolored.bluemap.api.BlueMapAPI;
 import java.io.IOException;
@@ -17,6 +19,8 @@ public final class ItemIcons {
     private static IconCache cache;
     private static java.util.concurrent.ExecutorService worker;
     private static java.util.concurrent.Future<?> pending;
+    private static volatile boolean publicationFailed;
+    public static boolean publicationFailed() { return publicationFailed; }
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ItemIcons.class);
 
     public static synchronized void configure(Path folder, Path blueMap, String version) {
@@ -36,16 +40,35 @@ public final class ItemIcons {
         if (worker != null) worker.shutdownNow();
         worker = null;
         cache = null;
+        publicationFailed = false;
         published = EMPTY;
     }
 
     public static boolean ready() { return !published.ids().isEmpty(); }
     public static synchronized boolean publishing() { return pending != null && !pending.isDone(); }
-    private static volatile String siteName = "BlueMap Sign Markers";
-
-    public static void setSiteName(String name) {
-        siteName = name == null || name.isBlank() ? "BlueMap Sign Markers" : name.strip()
-                .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    private static volatile WebSettings settings=validateSettings(new org.bukkit.configuration.file.YamlConfiguration());
+    public static WebSettings validateSettings(org.bukkit.configuration.ConfigurationSection config) {
+        if (config.contains("journey-map", true) && !config.isConfigurationSection("journey-map"))
+            throw new IllegalArgumentException("journey-map must be a configuration section");
+        for (var key : List.of("journey-map.enabled", "journey-map.visible-by-default"))
+            if (config.contains(key) && !config.isBoolean(key)) throw new IllegalArgumentException("Invalid boolean for " + key);
+        return WebSettings.read(config,"signmarkers","icons.html","BlueMap Sign Markers","Sign icons");
+    }
+    public static WebSettings validateReload(org.bukkit.configuration.ConfigurationSection config, Path folder) {
+        var next = validateSettings(config);
+        if (!next.directory().equals(settings.directory()))
+            throw new IllegalArgumentException("Changing web.directory requires a restart.");
+        try {
+            next.css("", folder);
+        } catch (IOException ex) {
+            throw new IllegalArgumentException(ex.getMessage(), ex);
+        }
+        return next;
+    }
+    public static void settings(org.bukkit.configuration.ConfigurationSection config){settings=validateSettings(config);}
+    public static WebSettings webSettings(){return settings;}
+    public static String iconPath(String path){
+        return path!=null&&path.startsWith("signmarkers/items/")?settings.directory()+path.substring("signmarkers".length()):path;
     }
 
     private ItemIcons() {}
@@ -55,7 +78,7 @@ public final class ItemIcons {
     }
 
     public static String itemTexture(String iconAddress) {
-        return iconAddress == null ? null : published.textures().get(iconAddress);
+        return iconAddress == null ? null : published.textures().get(iconAddress.replaceFirst("^"+settings.directory()+"/items/","signmarkers/items/"));
     }
 
     // JourneyMap's item picker looks up a flat vanilla texture by registry ID.
@@ -114,33 +137,19 @@ public final class ItemIcons {
     public static synchronized void publish(BlueMapAPI api) {
         cancel();
         if (worker == null) return;
-        // Sign tooltips also need their stylesheet on servers without item icons.
-        try (var css = ItemIcons.class.getResourceAsStream("/reference/tooltips.css")) {
-            if (css == null) throw new IOException("Missing tooltips.css");
+        publicationFailed = false;
+        boolean showButton = showButton();
+        try {
+            var assets = overlays(bundle);
             var app = api.getWebApp();
-            var path = app.getWebRoot().resolve("signmarkers/tooltips.css");
-            Files.createDirectories(path.getParent());
-            var styles = new StringBuilder(new String(css.readAllBytes(), UTF_8));
-            // Custom icons can have any Y anchor. Only emit configured integer offsets.
-            Arrays.stream(ConfigManager.get().getMarkerGroups())
-                    .filter(group -> group.icon() != null && !group.icon().isEmpty())
-                    .mapToInt(group -> group.offsetY()).distinct().sorted()
-                    .forEach(y -> styles.append(".bmsm-pin.bmsm-anchor-").append(y)
-                            .append(" { --bmsm-anchor: ").append(Math.max(0, y)).append("px; }\n"));
-            var cssText = styles.toString();
-            write(path, cssText.getBytes(UTF_8));
-            app.registerStyle("signmarkers/tooltips.css?v=" + Integer.toHexString(cssText.hashCode()));
+            var dir = app.getWebRoot().resolve(settings.directory());
+            if (!showButton && Files.isRegularFile(dir.resolve("button.js"))) assets.put("button.js",new byte[0]);
+            WebBundle.publish(dir,assets);
+            app.registerStyle(settings.directory()+"/tooltips.css?v=" + Integer.toHexString(new String(assets.get("tooltips.css"),UTF_8).hashCode()));
+            app.registerScript(settings.directory()+"/labels.js?v=" + Integer.toHexString(Arrays.hashCode(assets.get("labels.js"))));
         } catch (Exception ex) {
-            LOG.warn("Could not register sign tooltip styles", ex);
-        }
-        try (var script = ItemIcons.class.getResourceAsStream("/reference/labels.js")) {
-            if (script == null) throw new IOException("Missing labels.js");
-            var app = api.getWebApp();
-            var bytes = script.readAllBytes();
-            write(app.getWebRoot().resolve("signmarkers/labels.js"), bytes);
-            app.registerScript("signmarkers/labels.js?v=" + Integer.toHexString(Arrays.hashCode(bytes)));
-        } catch (Exception ex) {
-            LOG.warn("Could not register sign marker list labels", ex);
+            publicationFailed = true;
+            LOG.warn("Could not publish sign tooltip styles and labels", ex);
         }
         if (!ConfigManager.get().itemIcons()) {
             published = EMPTY;
@@ -148,46 +157,38 @@ public final class ItemIcons {
         }
         var app = api.getWebApp();
         var web = app.getWebRoot();
-        boolean showButton = ConfigManager.get().showIconButton();
         var source = cache;
-        if (source != null) {
-            var file = source.folder().resolve("config.yml").toFile();
-            setSiteName(file.isFile() ? org.bukkit.configuration.file.YamlConfiguration
-                    .loadConfiguration(file).getString("reference-site-name") : null);
-        }
+        var style=settings;
         pending = worker.submit(() -> {
             try {
                 var file = source.prepare();
                 var names = validate(file);
                 var catalog = new Catalog(names, itemTextures(source, names));
-                publish(web, file, names);
+                publish(web, file, names,style,source.folder());
                 synchronized (ItemIcons.class) {
                     if (cache != source || Thread.currentThread().isInterrupted()) return;
                     published = catalog;
                 }
                 if (showButton) {
-                    try (var script = ItemIcons.class.getResourceAsStream("/reference/button.js")) {
-                        if (script == null) throw new IOException("Missing button.js");
-                        write(web.resolve("signmarkers/button.js"), script.readAllBytes());
-                        synchronized (ItemIcons.class) {
-                            if (cache != source || Thread.currentThread().isInterrupted()) return;
-                            app.registerScript("signmarkers/button.js");
-                        }
-                    } catch (Exception e) {
-                        LOG.warn("Could not register the BlueMap sign icons button", e);
+                    synchronized (ItemIcons.class) {
+                        if (cache != source || Thread.currentThread().isInterrupted()) return;
+                        app.registerScript(style.directory()+"/button.js");
                     }
                 }
                 LOG.info("Published {} item icons from {}", names.size(), file);
                 SignManager.refreshIcons();
             } catch (Exception e) {
-                if (!Thread.currentThread().isInterrupted())
+                synchronized (ItemIcons.class) {
+                    if (cache != source || Thread.currentThread().isInterrupted()) return;
+                    publicationFailed = true;
                     LOG.warn("Cannot publish item icons. Keeping existing pins. {}", e.toString(), e);
+                }
             }
         });
     }
 
-    private static void publish(Path web, Path pack, Set<String> ids) throws IOException {
-        var dir = web.resolve("signmarkers");
+    private static void publish(Path web, Path pack, Set<String> ids, WebSettings style, Path folder) throws IOException {
+        var dir = web.resolve(style.directory());
         var items = Files.createDirectories(dir.resolve("items"));
         try (var zip = new ZipFile(pack.toFile())) {
             for (String id : ids) {
@@ -197,18 +198,58 @@ public final class ItemIcons {
             write(dir.resolve("atlas.png"), read(zip, "atlas.png"));
             write(dir.resolve("items.json"), new Gson().toJson(idsInOrder(zip, ids)).getBytes(UTF_8));
         }
-        for (String file : List.of("icons.html", "icons.css", "icons.js")) {
-            try (var stream = ItemIcons.class.getResourceAsStream("/reference/" + file)) {
-                if (stream == null) throw new IOException("Missing page resource " + file);
-                var bytes = stream.readAllBytes();
-                if (file.equals("icons.html")) {
-                    var html = new String(bytes, UTF_8).replace("BlueMap Sign Markers", siteName);
-                    if (!ConfigManager.get().dynamicCategories()) html = html.replace("[Pin:Farm]", "[poi]");
-                    bytes = html.getBytes(UTF_8);
-                }
-                write(dir.resolve(file), bytes);
-            }
+        synchronized (ItemIcons.class) {
+            if (Thread.currentThread().isInterrupted()) throw new java.io.InterruptedIOException();
+            Map<String,byte[]> assets = new LinkedHashMap<>();
+            page(assets,bundle,style,folder,ids);
+            WebBundle.publish(dir,assets);
         }
+    }
+
+    private static WebBundle bundle = new WebBundle("reference/", "icons.css", "icons.js", "icons.html",
+            "button.js", "labels.js", "tooltips.css");
+
+    private static boolean showButton() {
+        return ConfigManager.get().itemIcons() && ConfigManager.get().showIconButton() && settings.showButton();
+    }
+
+    private static Map<String,byte[]> overlays(WebBundle source) throws IOException {
+        var styles = new StringBuilder(source.text("tooltips.css"));
+        // Custom icons can have any Y anchor. Only emit configured integer offsets.
+        Arrays.stream(ConfigManager.get().getMarkerGroups())
+                .filter(group -> group.icon() != null && !group.icon().isEmpty())
+                .mapToInt(group -> group.offsetY()).distinct().sorted()
+                .forEach(y -> styles.append(".bmsm-pin.bmsm-anchor-").append(y)
+                        .append(" { --bmsm-anchor: ").append(Math.max(0, y)).append("px; }\n"));
+        var cssText = styles.toString().replace("signmarkers/items/",settings.directory()+"/items/");
+        Map<String,byte[]> assets = new LinkedHashMap<>();
+        assets.put("tooltips.css",cssText.getBytes(UTF_8));
+        assets.put("labels.js",source.text("labels.js").getBytes(UTF_8));
+        return assets;
+    }
+
+    private static void page(Map<String,byte[]> assets, WebBundle source, WebSettings style,
+                             Path folder, Set<String> ids) throws IOException {
+        if (showButton()) assets.put("button.js",style.buttonScript(source.text("button.js"),"signmarkers","Sign icons").getBytes(UTF_8));
+        assets.put("icons.css",style.css(source.text("icons.css"),folder).getBytes(UTF_8));
+        assets.put("icons.js",source.text("icons.js").getBytes(UTF_8));
+        var html = style.html(source.text("icons.html"),"Sign icons");
+        if (style.logo().isEmpty()) {
+            html = html.replace("<span class=\"gem\"></span>", ids.contains("compass")
+                    ? "<span class=\"compass\" aria-hidden=\"true\"></span>" : "");
+        }
+        if (!ConfigManager.get().dynamicCategories()) html = html.replace("[Pin:Farm]", "[poi]");
+        assets.put("icons.html",WebSettings.versionAssets(html,assets,"icons").getBytes(UTF_8));
+    }
+
+    public static synchronized void updateWeb(BlueMapAPI api, Path installed, Path updates) throws IOException {
+        if (cache == null || publishing() || (ConfigManager.get().itemIcons() && !ready()))
+            throw new IOException("Item icons are not ready. Check status and retry.");
+        var next = bundle.staged(installed,updates);
+        var assets = overlays(next);
+        if (ConfigManager.get().itemIcons()) page(assets,next,settings,cache.folder(),published.ids());
+        WebBundle.publish(api.getWebApp().getWebRoot().resolve(settings.directory()),assets);
+        bundle = next;
     }
 
     private static String[] idsInOrder(ZipFile zip, Set<String> ids) throws IOException {

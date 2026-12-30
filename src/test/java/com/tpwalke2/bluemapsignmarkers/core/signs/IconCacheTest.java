@@ -92,13 +92,58 @@ class IconCacheTest {
     }
 
     @Test
+    void independentConsumersShareOnlyGeneratedFiles(@TempDir Path dir) throws Exception {
+        client(dir);
+        var a = new IconCache(Files.createDirectory(dir.resolve("one")),dir,"26.3");
+        var b = new IconCache(Files.createDirectory(dir.resolve("two")),dir,"26.3");
+        try (var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var first=pool.submit(a::prepare);
+            var second=pool.submit(b::prepare);
+            var generated=first.get();
+            assertEquals(generated,second.get());
+            assertEquals(dir.resolve("test data/item-icon-cache"),generated.getParent());
+            var override=Files.copy(generated,a.folder().resolve("item-icons.zip"));
+            assertEquals(override,a.prepare());
+            assertEquals(generated,b.prepare());
+            Files.delete(override);
+            Files.delete(a.folder());
+            assertEquals(generated,b.prepare());
+        }
+    }
+
+    @Test
     void failedRenderLeavesNoPartialPack(@TempDir Path dir) throws Exception {
         client(dir);
         var cache = new IconCache(dir,dir,"26.3");
         Files.writeString(cache.client(),"invalid");
         assertThrows(IOException.class,cache::prepare);
-        try (var files = Files.list(dir.resolve("cache"))) {
+        try (var files = Files.list(dir.resolve("test data/item-icon-cache"))) {
             assertEquals(0,files.count());
         }
+    }
+
+    @Test
+    void missingSharedArchiveIsRenderedFromBlueMapOnly(@TempDir Path dir) throws Exception {
+        var blueMap = Files.createDirectory(dir.resolve("BlueMap"));
+        client(blueMap);
+        var privateFolder = Files.createDirectory(dir.resolve("BlueMapSignMarkers"));
+        var cache = new IconCache(privateFolder, blueMap, "26.3");
+        var shared = cache.prepare();
+        assertEquals(blueMap.resolve("test data/item-icon-cache"), shared.getParent());
+        var other = Files.move(shared, Files.createDirectory(privateFolder.resolve("cache")).resolve(shared.getFileName()));
+        try (var archive = FileSystems.newFileSystem(other)) {
+            Files.writeString(archive.getPath("/private.txt"), "private");
+        }
+        byte[] original = Files.readAllBytes(other);
+        assertEquals(shared, cache.prepare());
+        try (var archive = FileSystems.newFileSystem(shared)) {
+            assertTrue(Files.exists(archive.getPath("/carrot.png")));
+            assertFalse(Files.exists(archive.getPath("/private.txt")));
+        }
+        assertArrayEquals(original, Files.readAllBytes(other));
+        Files.setLastModifiedTime(shared, FileTime.fromMillis(100000));
+        var stamp = Files.getLastModifiedTime(shared);
+        assertEquals(shared, cache.prepare());
+        assertEquals(stamp, Files.getLastModifiedTime(shared));
     }
 }

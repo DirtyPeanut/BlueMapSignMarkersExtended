@@ -56,7 +56,7 @@ final class MarkerMutations {
                 .detail(HtmlUtils.toHtmlDetail(addAction.getDetail()));
 
         if (markerGroup.icon() != null && !markerGroup.icon().isEmpty()) {
-            markerBuilder.icon(markerGroup.icon(), markerGroup.offsetX(), markerGroup.offsetY());
+            markerBuilder.icon(com.tpwalke2.bluemapsignmarkers.core.signs.ItemIcons.iconPath(markerGroup.icon()), markerGroup.offsetX(), markerGroup.offsetY());
         }
 
         var classes = new java.util.ArrayList<>(markerGroup.cssClasses());

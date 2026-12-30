@@ -1,6 +1,9 @@
 plugins { id 'java' }
 
 version = project.mod_version
+if (!(project.mod_version ==~ /[0-9]+(?:\.[0-9]+){3}/)) {
+    throw new GradleException('mod_version must use milestone.major.minor.fix')
+}
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(project.java_version.toInteger())
     withSourcesJar()
@@ -27,3 +30,8 @@ processResources {
     filesMatching('plugin.yml') { expand(props) }
 }
 jar { from('LICENSE') }
+tasks.named('sourcesJar') { from('LICENSE') }
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}

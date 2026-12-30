@@ -7,7 +7,7 @@ header>div{height:80px;justify-content:space-between}
 header b,header a,.head{text-transform:uppercase;font-weight:800;letter-spacing:.07em;font-size:14px}
 header a{color:white;text-decoration:none;gap:9px}
 header a svg,button svg{width:22px;height:22px}
-.gem{width:24px;height:28px;background:linear-gradient(135deg,#edffdc 25%,#89f168 25% 43%,#4ab932 43% 70%,#298126 70%);clip-path:polygon(25% 0,75% 0,75% 12%,88% 12%,88% 24%,100% 24%,100% 76%,88% 76%,88% 88%,75% 88%,75% 100%,25% 100%,25% 88%,12% 88%,12% 76%,0 76%,0 24%,12% 24%,12% 12%,25% 12%)}
+.compass{width:32px;height:32px;background:url(items/compass.png) center/contain no-repeat;image-rendering:pixelated}
 main{display:grid;grid-template-columns:240px minmax(0,1fr);gap:32px;padding-block:44px}
 nav{align-self:start;display:grid;gap:4px;position:sticky;top:20px}
 a{color:var(--link);text-underline-offset:3px}a:hover{color:#fff;text-decoration-thickness:2px}

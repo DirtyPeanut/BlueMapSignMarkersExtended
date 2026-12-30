@@ -6,7 +6,7 @@ An independent Paper port of [Tom Walker's BlueMap Sign Markers for Fabric](http
 
 Server owners can let players create their own map layers and choose an icon for each pin.
 
-**[Download 0.9.1.1 beta on GitHub](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/releases/tag/v0.9.1.1)** · [Hangar](https://hangar.papermc.io/DirtyPeanut/BlueMapSignMarkersExtended) · [Player guide](docs/player-guide.md) · [Server settings](docs/configuration.md) · [What's new](CHANGELOG.md)
+**[Latest published release on GitHub](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/releases/latest)** · [Hangar](https://hangar.papermc.io/DirtyPeanut/BlueMapSignMarkersExtended) · [Player guide](docs/player-guide.md) · [Server settings](docs/configuration.md) · [What's new](CHANGELOG.md)
 
 ## What was ported from the original?
 
@@ -34,17 +34,43 @@ Player-created layers and JourneyMap sync are off by default. Server owners can 
 
 ![The searchable sign icon directory with suggested Minecraft items grouped by category](docs/images/icons.jpg)
 
-## Installation
+## Install
 
 Requires Paper, BlueMap and Java 25. Players can join with vanilla Minecraft. Only players who want to see waypoints in JourneyMap need the client mod.
 
-Tested with BlueMap 5.31 on Paper 26.3 build 278 and Paper 26.4.1 beta build 93. JourneyMap sync was tested with JourneyMap 6.0.12 on Paper 26.3.
+Tested with Java 25 and BlueMap 5.31 on Paper 26.3 build 278 and Paper 26.4.1 beta build 93. Server-side waypoint sync was tested with JourneyMap 6.0.12 for each Minecraft version.
 
 1. Install BlueMap for Paper and make sure the map works.
 2. Download the plugin JAR from GitHub or Hangar and put it in the server's `plugins/` folder. Remove the previous Sign Markers JAR if you're updating.
 3. Restart Paper. With the default settings, a sign with `[poi]` on the first line and a name on the second shows up under **Points of Interest** on BlueMap.
 
 Existing signs with matching tags can show up as chunks load. Anyone with access to the map can read those signs and see their locations.
+
+### Upgrading from 0.9 through 0.9.1.1
+
+Keep the existing `plugins/BlueMapSignMarkers/` folder, including your signs, icon overrides and JourneyMap settings. Back it up before replacing the JAR. Update any links or command menus from `/signmarkers icons` to `/bmsignmarkers icons`. If you customized the website, move `reference-site-name` to `web.site-name` and replace `icon-reference-url` with `web.public-url`. Use the BlueMap root, including any path prefix. Leave these settings unset if you used the defaults. BlueMap TradeDirectory is optional.
+
+## Commands and permissions
+
+Edit `plugins/BlueMapSignMarkers/config.yml`. Run `/bmsignmarkers reload` and refresh the browser. Use `/bmsignmarkers status` to check the connection and item icons. Restart Paper if the Java code or `web.directory` changes. JourneyMap sharing is opt-in. Set `web.show-button: false` to hide the map button while keeping the page and command.
+
+| Command | Permission | Default |
+| --- | --- | --- |
+| `/bmsignmarkers` or `/bmsignmarkers icons` | `bluemapsignmarkers.icons` | Everyone |
+| `/bmsignmarkers status` | `bluemapsignmarkers.admin` | Operators |
+| `/bmsignmarkers reload` | `bluemapsignmarkers.reload` | Operators |
+| `/bmsignmarkers web` | `bluemapsignmarkers.reload` | Operators |
+
+### Publish a web-only update
+
+Use this for changes to the website alone. For a version upgrade, replace the JAR and restart Paper.
+
+1. Build the JAR with only the existing templates in `src/main/resources/reference/` changed. Keep the same Java code, version and build tools.
+2. Upload the finished JAR to Paper's update folder (normally `plugins/update/`) under the exact filename of the installed JAR. Keep the running file in place.
+3. Run `/bmsignmarkers web`. Refresh `icons.html` and hard-refresh any open BlueMap tabs to see map script and style changes.
+4. Leave the staged file in place. The running plugin keeps the templates across configuration reloads. Paper installs the JAR at the next normal restart.
+
+The command compares both archives and reads only supported web templates. It keeps the configured branding and generated data. A failed check leaves the page unchanged. Paper can still install a rejected JAR on restart, so move any unwanted update out of the update folder. To roll back before restart, stage a copy of the original JAR and run the same command again.
 
 ## Guides
 
@@ -54,7 +80,9 @@ Existing signs with matching tags can show up as chunks load. Anyone with access
 
 ## Build and verify
 
-With JDK 25, run `./gradlew clean build` on Linux or macOS, or `gradlew.bat clean build` on Windows. This runs the tests and builds the plugin in `build/libs/`. Use the JAR without the `-sources` suffix.
+Use the Gradle wrapper with JDK 25. Run `gradlew.bat clean build` on Windows or `sh gradlew clean build` on Linux and macOS. Install the JAR in `build/libs/` without the `-sources` suffix. See the [changelog](CHANGELOG.md) for the four-part version scheme.
+
+Run `node --test src/test/js/labels.test.cjs` to verify the BlueMap sidebar labels.
 
 To check the build in game, try both sides of a hanging sign. Cancel an edit, dye the sign and remove its support. Check the map after unloading the chunk, running `/bluemap reload` and restarting Paper. If you have multiple maps of the same world, check each map's render mask.
 

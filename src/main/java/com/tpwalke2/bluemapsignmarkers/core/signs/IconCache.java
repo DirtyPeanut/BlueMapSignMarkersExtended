@@ -47,8 +47,17 @@ record IconCache(Path folder, Path blueMap, String version) {
         if (Files.isRegularFile(custom)) return custom;
         var source = client();
         if (!Files.isRegularFile(source)) throw new IOException("BlueMap client cache missing: " + source);
-        var cache = Files.createDirectories(folder.resolve("cache"));
+        var cache = Files.createDirectories(source.resolveSibling("item-icon-cache"));
         var target = cache.resolve("icons-" + RENDERER + "-" + version + "-" + fingerprint(source) + ".zip");
+        // Paper gives each plugin its own class loader. Lock the canonical archive
+        // name across loaders so simultaneous starts cannot render two catalogs.
+        synchronized (target.toFile().getCanonicalPath().intern()) {
+            if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+            return prepareLocked(source,cache,target);
+        }
+    }
+
+    private static Path prepareLocked(Path source, Path cache, Path target) throws IOException {
         if (Files.isRegularFile(target)) {
             try {
                 ItemIcons.validate(target);

@@ -2,6 +2,35 @@
 
 Versions use four numbers for milestone, major feature, minor feature and bug fix, in that order.
 
+## 0.9.2.0 beta
+
+**The `/signmarkers` command has been replaced by `/bmsignmarkers`.** Both `/bmsignmarkers` and `/bmsignmarkers icons` show the address of the icon directory in chat. Update any menus or guides that use the old command.
+
+### Upgrading from 0.9.1.1
+
+Replace the JAR and restart Paper. Existing signs and `BMSM-Core.json` require no changes.
+
+For servers with a custom icon page, update these settings in `config.yml` if present.
+
+- Move `reference-site-name` to `web.site-name`.
+- Replace `icon-reference-url` with `web.public-url`. Use the BlueMap root URL, including any path prefix. For example, the root for `https://example.org/map/signmarkers/icons.html` is `https://example.org/map/`.
+
+### Icon directory
+
+The new `web` settings control the site name, logo, colors, map button and guide link. The default header icon is now a compass.
+
+Sign Markers and BlueMap TradeDirectory can share generated item icons when both are installed. Each plugin works independently. A custom `item-icons.zip` takes priority for Sign Markers only.
+
+### Server commands
+
+- `/bmsignmarkers status` checks the BlueMap connection and shows whether the last icon update failed.
+- `/bmsignmarkers reload` applies configuration changes without reloading BlueMap.
+- `/bmsignmarkers web` publishes web-only changes without restarting Paper. Stage the JAR in `plugins/update/` under the installed filename and leave it there for the next restart.
+
+The new `bluemapsignmarkers.reload` permission covers both `reload` and `web`. It defaults to operators. The `bluemapsignmarkers.admin` permission alone does not grant reload access.
+
+See [website settings](docs/configuration.md#website-settings) and [web-only updates](README.md#publish-a-web-only-update) for details.
+
 ## 0.9.1.1 beta
 
 BlueMap's marker list now shows the full name on multiline signs. A sign with "Ancient Ruins" on one line and "of the North" on the next appears as "Ancient Ruins of the North" in the list. Click the pin and the message still appears on two lines.

@@ -126,7 +126,10 @@ class PaperLifecycleTest {
                 return marker instanceof de.bluecolored.bluemap.api.markers.POIMarker poi
                         && "signmarkers/items/carrot.png".equals(poi.getIconAddress());
             });
-            assertTrue(Files.readString(api.web.resolve("signmarkers/icons.html")).contains("[poi]"));
+            var html = Files.readString(api.web.resolve("signmarkers/icons.html"));
+            assertTrue(html.contains("[poi]"));
+            assertFalse(html.contains("class=\"gem\""));
+            assertEquals(ItemIcons.contains("compass"), html.contains("class=\"compass\""));
             assertTrue(Files.isRegularFile(api.web.resolve("signmarkers/items/carrot.png")));
             assertFalse(Files.exists(dir.resolve("item-icons.zip")));
             api.checkScripts(true);
@@ -135,6 +138,50 @@ class PaperLifecycleTest {
             ItemIcons.stop();
             SignManager.stop();
             api.disable();
+        }
+    }
+
+    @Test
+    void customWebDirectoryOwnsAllAssets(@TempDir Path dir) throws Exception {
+        ConfigProvider.setDataFolder(dir);
+        Files.writeString(dir.resolve("BMSM-Core.json"),"{\"itemIcons\":true,\"showIconButton\":true}");
+        var candidate = new org.bukkit.configuration.file.YamlConfiguration();
+        candidate.set("web.directory","pins");
+        ItemIcons.settings(candidate);
+        ConfigManager.reload();
+        IconCacheTest.client(dir);
+        var api = new Maps();
+        api.web = dir.resolve("web");
+        ItemIcons.configure(dir, dir, "26.3");
+        try {
+            ItemIcons.publish(api);
+            await(() -> api.scripts.contains("pins/button.js"));
+            assertTrue(api.scripts.getFirst().startsWith("pins/labels.js?v="));
+            assertTrue(api.styles.getFirst().startsWith("pins/tooltips.css?v="));
+            assertTrue(Files.readString(api.web.resolve("pins/button.js")).contains("pins/icons.html"));
+            assertTrue(Files.isRegularFile(api.web.resolve("pins/items/carrot.png")));
+            assertFalse(Files.exists(api.web.resolve("signmarkers")));
+            assertEquals("pins/items/carrot.png",ItemIcons.iconPath("signmarkers/items/carrot.png"));
+            await(() -> !ItemIcons.publishing());
+            Files.writeString(dir.resolve("config.yml"),"web:\n  directory: moved\n");
+            candidate.set("web.directory","moved");
+            assertThrows(IllegalArgumentException.class, () -> ItemIcons.validateReload(candidate,dir));
+            candidate.set("web.directory","pins");
+            var custom = dir.resolve("custom.css");
+            Files.write(custom,new byte[]{(byte)0xff});
+            assertThrows(IllegalArgumentException.class, () -> ItemIcons.validateReload(candidate,dir));
+            ItemIcons.publish(api);
+            await(() -> !ItemIcons.publishing());
+            assertTrue(ItemIcons.publicationFailed());
+            assertFalse(Files.exists(api.web.resolve("moved")));
+            assertTrue(ItemIcons.ready());
+            Files.delete(custom);
+            ItemIcons.publish(api);
+            await(() -> !ItemIcons.publishing());
+            assertFalse(ItemIcons.publicationFailed());
+        } finally {
+            ItemIcons.stop();
+            ItemIcons.settings(new org.bukkit.configuration.file.YamlConfiguration());
         }
     }
 

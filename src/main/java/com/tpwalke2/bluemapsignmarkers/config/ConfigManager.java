@@ -49,9 +49,17 @@ public class ConfigManager {
     }
 
     public static synchronized void reload() {
+        if (!tryReload() && coreConfig == null) coreConfig = loadCoreConfig(null);
+    }
+
+    public static synchronized boolean tryReload() {
         var next = ConfigProvider.loadConfig();
-        if (next != null || coreConfig == null) coreConfig = loadCoreConfig(next);
-        else LOGGER.warn("Keeping the last working configuration");
+        if (next == null) {
+            LOGGER.warn("Keeping the last working configuration");
+            return false;
+        }
+        coreConfig = next;
+        return true;
     }
 
     // Visible for testing: lets tests (re)load from a temp-directory path instead of the hardcoded config path,

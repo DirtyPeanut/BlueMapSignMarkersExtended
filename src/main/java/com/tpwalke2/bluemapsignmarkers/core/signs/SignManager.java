@@ -130,6 +130,10 @@ public class SignManager implements IResetHandler {
     private volatile RuntimeConfig runtimeConfig;
     private MarkerRules rules = new MarkerRules();
 
+    public static void reloadGroups() {
+        getInstance().reset();
+    }
+
     public static BMSMConfigV2 activeConfig() { return getInstance().runtimeConfig.settings(); }
 
     public static String authorize(SignEntry candidate, String actor, java.util.function.Predicate<String> allowed) {

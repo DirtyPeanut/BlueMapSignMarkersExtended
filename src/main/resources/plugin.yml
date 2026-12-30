@@ -6,9 +6,9 @@ depend: [BlueMap]
 softdepend: [journeymap]
 description: Create BlueMap markers from signs and hanging signs.
 commands:
-  signmarkers:
+  bmsignmarkers:
     description: Browse available sign icons
-    usage: /signmarkers icons
+    usage: /bmsignmarkers [icons | status | reload | web]
 permissions:
   bluemapsignmarkers.create:
     description: Create and change map markers
@@ -35,5 +35,8 @@ permissions:
     description: Edit markers belonging to another player
     default: op
   bluemapsignmarkers.admin:
-    description: Bypass marker and category limits
+    description: Check status and bypass marker and category limits
+    default: op
+  bluemapsignmarkers.reload:
+    description: Reload configuration or publish staged web assets
     default: op

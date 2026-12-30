@@ -6,6 +6,10 @@ import com.tpwalke2.bluemapsignmarkers.config.ConfigProvider;
 import com.tpwalke2.bluemapsignmarkers.core.bluemap.BlueMapAPIConnector;
 import com.tpwalke2.bluemapsignmarkers.core.signs.*;
 import com.tpwalke2.bluemapsignmarkers.core.signs.persistence.SignProvider;
+import com.tpwalke2.bluemapsignmarkers.config.ConfigManager;
+import de.bluecolored.bluemap.api.BlueMapAPI;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.Command;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -39,6 +43,7 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        ItemIcons.settings(readSettings());
         var folder = getDataFolder().toPath();
         ConfigProvider.setDataFolder(folder);
         com.tpwalke2.bluemapsignmarkers.config.ConfigManager.start();
@@ -49,10 +54,9 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         BlueMapAPIConnector.setMapsConfigDir(blueMap.getDataFolder().toPath().resolve("maps"));
         getServer().getWorlds().forEach(this::register);
         try {
-            ItemIcons.setSiteName(getConfig().getString("reference-site-name"));
             ItemIcons.configure(folder, blueMap.getDataFolder().toPath(), getServer().getMinecraftVersion());
         } catch (Exception ex) {
-            getLogger().warning("Item icons unavailable, using default pins: " + ex);
+            getLogger().warning("Could not apply icon settings: " + ex);
         }
         SignManager.start();
         storage = folder.resolve("signs");
@@ -90,22 +94,92 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         }
     }
 
+    private org.bukkit.configuration.file.YamlConfiguration readSettings() {
+        var candidate = new org.bukkit.configuration.file.YamlConfiguration();
+        try {
+            candidate.load(new java.io.File(getDataFolder(), "config.yml"));
+        } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException ex) {
+            throw new IllegalStateException("Cannot read config.yml", ex);
+        }
+        return candidate;
+    }
+
+    private void reloadSettings(CommandSender sender) {
+        try {
+            var candidate = readSettings();
+            ItemIcons.validateReload(candidate, getDataFolder().toPath());
+            if (!ConfigManager.tryReload()) {
+                sender.sendMessage("Cannot read BMSM-Core.json. Kept the previous settings.");
+                return;
+            }
+            reloadConfig();
+            ItemIcons.settings(candidate);
+            SignManager.reloadGroups();
+            refreshLoadedChunks();
+            BlueMapAPI.getInstance().ifPresent(ItemIcons::publish);
+            sender.sendMessage("Sign settings reloaded. Rechecking loaded chunks.");
+            if (ItemIcons.publicationFailed()) sender.sendMessage("Web update failed. Check the server log.");
+            else if (ItemIcons.publishing()) sender.sendMessage("Updating the icon page. Check /bmsignmarkers status.");
+        } catch (Exception ex) {
+            sender.sendMessage("Could not reload sign markers. " + ex.getMessage());
+        }
+    }
+
+    private void status(CommandSender sender) {
+        var journey = !getConfig().getBoolean("journey-map.enabled", false) ? "disabled"
+                : getServer().getPluginManager().isPluginEnabled("journeymap") ? "enabled" : "unavailable";
+        var icons = !ConfigManager.get().itemIcons() ? "disabled" : ItemIcons.publishing() ? "preparing"
+                : ItemIcons.publicationFailed() ? "update failed"
+                : ItemIcons.ready() ? "ready" : "unavailable";
+        sender.sendMessage("BlueMap " + (BlueMapAPI.getInstance().isPresent() ? "connected" : "waiting")
+                + " | JourneyMap " + journey);
+        sender.sendMessage("Tracked signs " + SignManager.getAll().size() + ". Icons " + icons
+                + ". Chunks awaiting recheck " + rescan.size() + ".");
+        if (ItemIcons.publicationFailed())
+            sender.sendMessage("Last web update failed. Check the server log and run /bmsignmarkers reload.");
+        if (ConfigManager.get().itemIcons()) sender.sendMessage(ItemIcons.webSettings().page("icons.html"));
+    }
+
     @Override
-    public boolean onCommand(org.bukkit.command.CommandSender sender, org.bukkit.command.Command command,
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length != 1) return List.of();
+        return List.of("icons", "status", "reload", "web").stream()
+                .filter(action -> action.startsWith(args[0].toLowerCase(Locale.ROOT)))
+                .filter(action -> sender.hasPermission("bluemapsignmarkers." + (action.equals("status") ? "admin" : action.equals("web") ? "reload" : action)))
+                .toList();
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command,
                              String label, String[] args) {
-        if (args.length != 1 || !args[0].equalsIgnoreCase("icons")) return false;
-        if (!sender.hasPermission("bluemapsignmarkers.icons")) {
-            sender.sendMessage("You can't use map sign icons.");
+        var action = args.length == 1 ? args[0].toLowerCase(Locale.ROOT) : "";
+        if (action.equals("status") || action.equals("reload") || action.equals("web")) {
+            if (!sender.hasPermission("bluemapsignmarkers." + (action.equals("status") ? "admin" : action.equals("web") ? "reload" : action))) {
+                sender.sendMessage("You don't have permission to run this command.");
+            } else if (action.equals("status")) status(sender);
+            else if (action.equals("web")) {
+                try {
+                    var api = BlueMapAPI.getInstance().orElseThrow(() -> new IllegalStateException("BlueMap is not ready."));
+                    ItemIcons.updateWeb(api, getDataFolder().toPath().resolveSibling(getFile().getName()), getServer().getUpdateFolderFile().toPath());
+                    sender.sendMessage("Web assets published. Refresh the browser. Leave the staged JAR for the next restart.");
+                } catch (Exception ex) { sender.sendMessage("Web update failed. " + ex.getMessage()); }
+            } else reloadSettings(sender);
             return true;
         }
-        var url = getConfig().getString("icon-reference-url", "");
-        if (!com.tpwalke2.bluemapsignmarkers.config.ConfigManager.get().itemIcons()) {
+        if (args.length > 1 || (args.length==1 && !args[0].equalsIgnoreCase("icons"))) return false;
+        if (!sender.hasPermission("bluemapsignmarkers.icons")) {
+            sender.sendMessage("You don't have permission to run this command.");
+            return true;
+        }
+        var page = ItemIcons.webSettings();
+        var url = page.url();
+        if (!ConfigManager.get().itemIcons()) {
             sender.sendMessage("Item icons are disabled.");
-        } else if (url.matches("https?://[^ ]+")) {
-            sender.sendMessage(net.kyori.adventure.text.Component.text("Browse sign icons: " + url)
+        } else if (!url.isEmpty()) {
+            sender.sendMessage(net.kyori.adventure.text.Component.text(page.title() + " - " + url)
                     .clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl(url)));
         } else {
-            sender.sendMessage("Open /signmarkers/icons.html on this server's BlueMap site.");
+            sender.sendMessage("Open " + page.page("icons.html") + " on the server's BlueMap site.");
         }
         return true;
     }
@@ -226,7 +300,7 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
         var parsed = SignManager.preview(event.lines().stream().map(plain::serialize).toArray(String[]::new));
         if (parsed.icon() != null && ItemIcons.ready() && !ItemIcons.contains(parsed.icon())) {
-            event.getPlayer().sendMessage("Unknown icon :" + parsed.icon() + ":. Using the default pin. Try /signmarkers icons.");
+            event.getPlayer().sendMessage("Unknown icon :" + parsed.icon() + ":. Using the default pin. Try /bmsignmarkers icons.");
         }
     }
 
@@ -280,13 +354,27 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         if (display != null) getServer().getPluginManager().registerEvents(display, this);
     }
 
+    private void refreshLoadedChunks() {
+        applySettings();
+        rescan.clear();
+        for (var world : getServer().getWorlds()) Collections.addAll(rescan, world.getLoadedChunks());
+    }
+
     private void tick() {
         // BlueMap can reload off-thread. Only touch Bukkit listeners and chunks here.
         if (applied != SignManager.activeConfig()) {
-            reloadConfig();
-            applySettings();
-            rescan.clear();
-            for (var world : getServer().getWorlds()) Collections.addAll(rescan, world.getLoadedChunks());
+            try {
+                var candidate = readSettings();
+                ItemIcons.validateReload(candidate, getDataFolder().toPath());
+                reloadConfig();
+                var previous = ItemIcons.webSettings();
+                ItemIcons.settings(candidate);
+                if (!previous.equals(ItemIcons.webSettings()))
+                    BlueMapAPI.getInstance().ifPresent(ItemIcons::publish);
+            } catch (RuntimeException ex) {
+                getLogger().warning("Keeping previous YAML settings. " + ex.getMessage());
+            }
+            refreshLoadedChunks();
             getLogger().info("Applied sign settings. Rechecking " + rescan.size() + " loaded chunks.");
         }
         accepted.clear();

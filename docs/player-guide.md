@@ -29,7 +29,7 @@ By default, the tag and icon code disappear when you click **Done**. On the farm
 
 ## How do I pick an icon?
 
-Click **Sign icons** on BlueMap. You can also type `/signmarkers icons` in Minecraft to find the page.
+Click **Sign icons** on BlueMap. You can also type `/bmsignmarkers icons` in Minecraft to find the page.
 
 ![Sign icons page with a search box above the suggested icons](images/icons.jpg)
 

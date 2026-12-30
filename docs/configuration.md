@@ -1,6 +1,6 @@
 # Server configuration
 
-[Installation](../README.md#installation) | [Player guide](player-guide.md) | [Version history](../CHANGELOG.md)
+[Installation](../README.md#install) | [Player guide](player-guide.md) | [Version history](../CHANGELOG.md)
 
 Look in `plugins/BlueMapSignMarkers/` after you start Paper for the first time.
 
@@ -10,14 +10,14 @@ Look in `plugins/BlueMapSignMarkers/` after you start Paper for the first time.
 | Choose who can make markers | [Permissions](#permissions) |
 | Limit the number of signs, categories or points | [Limits](#limits) |
 | Set up your own tags and icons | [Static groups](#static-groups) |
-| Change the icon page title or link it in chat | [config.yml](#configyml) |
+| Change the icon page title or link it in chat | [Website settings](#website-settings) |
 | Share sign pins as global waypoints | [JourneyMap](#journeymap) |
 | Move from Fabric or restore sign data | [Migration and backups](#migration-and-backups) |
 | Find a missing pin or icon | [Troubleshooting](#troubleshooting) |
 
 ## BMSM-Core.json
 
-The plugin creates this file for you. Make a backup before editing it. Write `true` and `false` without quotes. When you're done, run `/bluemap reload` and refresh the map in your browser.
+The plugin creates this file for you. Make a backup before editing it. Write `true` and `false` without quotes. When you're done, run `/bmsignmarkers reload` and refresh the map in your browser.
 
 ### Fresh installation
 
@@ -56,7 +56,7 @@ Here's what you get on a new server. The generated file may list more settings. 
 | `sortDynamicCategoriesAlphabetically` | `true` | Sort player-created layers A to Z on each map. Set to `false` to give them all the same priority. |
 | `reservedCategories` | `[]` | Names without brackets to exclude while dynamic categories are enabled. See the example below. |
 | `itemIcons` | `true` | Parse item codes on pins and publish icons and the searchable reference. **Omitting this key in an existing JSON file means false.** |
-| `showIconButton` | `true` | Add **Sign icons** to BlueMap when icons are published. Omitted keys also default to true. Set false to hide the button while keeping the page. |
+| `showIconButton` | `true` | Add **Sign icons** to BlueMap when icons are published and `web.show-button` is enabled. Omitted keys also default to true. Set false to hide the button while keeping the page. |
 | `shutdownAwaitSeconds` | `5` | Positive integer seconds to wait for marker work when BlueMap disables. Invalid values fall back to 5. |
 
 ### Combine fixed and player-defined layers
@@ -98,9 +98,10 @@ These are ordinary Paper permissions. Use your permissions plugin if you want to
 | `bluemapsignmarkers.create.area` | Everyone | Outline an area |
 | `bluemapsignmarkers.create.volume` | Everyone | Mark a volume |
 | `bluemapsignmarkers.create.category` | Everyone | Start a new player-defined layer |
-| `bluemapsignmarkers.icons` | Everyone | Use item codes on pins and run `/signmarkers icons` |
+| `bluemapsignmarkers.icons` | Everyone | Use item codes on pins and run `/bmsignmarkers icons` |
 | `bluemapsignmarkers.edit.others` | Operators | Edit another player’s marked sign without taking ownership |
-| `bluemapsignmarkers.admin` | Operators | Ignore the four limits below |
+| `bluemapsignmarkers.admin` | Operators | Check status and ignore the four limits below |
+| `bluemapsignmarkers.reload` | Operators | Reload YAML and marker settings or publish a staged web update with `/bmsignmarkers web` |
 
 You can remove your own tag even if you’ve lost permission to make new pins. Giving someone permission to edit other players’ signs still leaves the marker type and icon checks in place. The icon reference on the web stays public.
 
@@ -123,13 +124,13 @@ The counts include tracked signs in unloaded chunks. A route starts counting wit
 
 ## Reloading settings
 
-Save your changes and run `/bluemap reload`. Sign Markers reads the limits and display settings again and checks loaded chunks in batches. Give it a moment, then refresh BlueMap. You can also change the icon link and page title in `config.yml` this way. Restart Paper when you replace the plugin JAR.
+Save your changes and run `/bmsignmarkers reload`. Sign Markers reads the limits and display settings again and checks loaded chunks in batches. Give it a moment, then refresh BlueMap. You can also change the icon link and page title in `config.yml` this way. Restart Paper when you replace the plugin JAR.
 
 If a limit is negative, fractional or written as a string, check the server log. A failed reload keeps the last working core settings. On a fresh start, fix a rejected file and restart Paper before using the plugin.
 
 ## In-game sign text
 
-By default, new and existing signs hide marker tags and known icon codes, including on servers whose BMSM-Core.json omits `hideMarkerMetadata`. To keep those lines visible, set `hideMarkerMetadata` to `false` and run `/bluemap reload`. Paper sends a copy of each marked side to players and shows the saved text when they edit it. This works with regular and hanging signs. No client mod is required.
+By default, new and existing signs hide marker tags and known icon codes, including on servers whose BMSM-Core.json omits `hideMarkerMetadata`. To keep those lines visible, set `hideMarkerMetadata` to `false` and run `/bmsignmarkers reload`. Paper sends a copy of each marked side to players and shows the saved text when they edit it. This works with regular and hanging signs. No client mod is required.
 
 With centering on, one line goes on line 2, two go on lines 2 and 3, and three go on lines 1 through 3. Blank lines between words stay in place. A sign with just a tag and a valid icon looks blank. Unknown item codes stay visible. Codes may briefly show while a chunk or the icon list loads.
 
@@ -143,7 +144,7 @@ To put the first player layer at 50, set `dynamicCategorySorting` to `50`. Leave
 
 If you set `sortDynamicCategoriesAlphabetically` to `false`, every player layer gets the starting number. BlueMap decides the order of ties. Use signed 32-bit integers. Priorities stop at 2147483647. Missing or invalid settings fall back to the defaults above, including on older servers.
 
-Run `/bluemap reload` after editing, then refresh your map.
+Run `/bmsignmarkers reload` after editing, then refresh your map.
 
 ## Static groups
 
@@ -226,19 +227,30 @@ Copy the groups you want into `markerGroups`. If you use **Stores**, put your ow
 
 The village regex accepts `[Village]` and `[VILLAGE]`. To draw a path, put `[trail]` above `North Loop` on each sign. The regions and buildings examples use the same naming rule. A volume spans the lowest to highest sign, with a minimum height of one block.
 
-## config.yml
+## Website settings
 
-Look in `plugins/BlueMapSignMarkers/config.yml`. Use your own map address, including any folders before `signmarkers/`. Run `/bluemap reload` after editing this file.
+Use the same `web` keys in each plugin's `config.yml`. Set a different `directory` for each plugin. Keep `public-url` pointed at the BlueMap root, including any reverse proxy prefix. The plugin adds its directory and page name. Without a URL, the command prints a relative path.
 
 ```yaml
-reference-site-name: "Willow Creek"
-icon-reference-url: "https://map.example.org/signmarkers/icons.html"
+web:
+  public-url: 'https://map.example.org/map/'
+  directory: signmarkers
+  site-name: 'Willow Creek'
+  page-title: ''
+  show-button: true
+  button-label: ''
+  logo-url: ''
+  guide-url: ''
+  guide-label: ''
+  accent-color: '#6cc349'
+  link-color: '#a0e080'
 ```
 
-| Key | Default | Effect |
-| --- | --- | --- |
-| `reference-site-name` | `BlueMap Sign Markers` | Header on the generated page. A blank value keeps the default. |
-| `icon-reference-url` | Empty | Full HTTP or HTTPS URL sent as a clickable link by `/signmarkers icons`. Without it the command gives a relative path. This does not move the page or change the map button's destination. |
+Set `web.show-button` to false to hide the map button. The directory remains accessible by command and URL. Use absolute HTTP or HTTPS URLs for the logo and guide. Empty fields keep the built-in heading, button and icon, or omit the guide. Quote six-digit hex colors. For more styling, put `custom.css` beside `config.yml`. The plugin appends it to the generated stylesheet. Only use trusted files. Changes made directly to generated files will be overwritten.
+
+Use a single lowercase directory name with letters, digits, underscores or hyphens. Restart after changing directories. Move the old generated folder outside the web root after verifying the new one. Treat anything on the map as public.
+
+Use `/bmsignmarkers` or `/bmsignmarkers icons` to open the reference page. Run `/bmsignmarkers reload` for web branding changes. When upgrading, replace `reference-site-name` with `web.site-name` and replace `icon-reference-url` with the BlueMap root in `web.public-url`. No old command aliases are registered.
 
 ## JourneyMap
 
@@ -268,7 +280,7 @@ journey-map:
   visible-by-default: false
 ```
 
-Run `/bluemap reload`. In JourneyMap's waypoint manager, open **Global** and turn on the farm. Rename the sign and the waypoint should show the new name within a few seconds. Lines of sign text join with spaces in the waypoint name.
+Run `/bmsignmarkers reload`. In JourneyMap's waypoint manager, open **Global** and turn on the farm. Rename the sign and the waypoint should show the new name within a few seconds. Lines of sign text join with spaces in the waypoint name.
 
 **How do I get the same icon on both maps?** Put `:carrot:` on the sign. That's it. Existing pins update too. Changing the icon keeps the same waypoint and each player's visibility choice.
 
@@ -280,17 +292,19 @@ The first time you install this fix, it applies the default once to existing syn
 
 Only pins this plugin publishes on at least one BlueMap map get a waypoint. A sign on two maps still gets one. Routes, areas and volumes stay on BlueMap. Signs outside every map's render mask are skipped.
 
-To remove these waypoints, set `enabled: false` and run `/bluemap reload` **before** removing either plugin. Leave JourneyMap installed until the console reports that sign waypoints are disabled. Your own global waypoints and players' personal waypoints stay where they are.
+To remove these waypoints, set `enabled: false` and run `/bmsignmarkers reload` **before** removing either plugin. Leave JourneyMap installed until the console reports that sign waypoints are disabled. Your own global waypoints and players' personal waypoints stay where they are.
 
-Tested with JourneyMap 6.0.12 for Paper 26.3. If JourneyMap is missing or incompatible, check the console. BlueMap pins still work.
+Server-side sync was tested with JourneyMap 6.0.12 for Paper 26.3 and 26.4.1. Use the JourneyMap build that matches your server. If JourneyMap is missing or incompatible, check the console. BlueMap pins still work.
 
 ## Where do the icons come from?
 
 The plugin looks in BlueMap's usual `bluemap` folder or the literal `data` path in BlueMap's `core.conf`. If you have several cached clients, it picks the one that matches the server version.
 
-The Java renderer runs in the background. It saves the results in `plugins/BlueMapSignMarkers/cache/` and rebuilds them when the client content, Minecraft version or renderer changes. It also rebuilds missing or damaged packs. The plugin doesn't ship Minecraft artwork or download a separate client.
+The Java renderer runs in the background. It saves the results under `item-icon-cache/` in the BlueMap data folder and rebuilds them when the client content, Minecraft version or renderer changes. It also rebuilds missing or damaged packs. The plugin doesn't ship Minecraft artwork or download a separate client.
 
-If you'd like to use your own pack, put `item-icons.zip` in `plugins/BlueMapSignMarkers/`. Remove it and run `/bluemap reload` to go back to automatic generation. The offline renderer in `tools/` is optional.
+Compatible add-ons can reuse this generated archive. Each add-on works independently and publishes its own web files. Removing either add-on leaves the other working. Keep the shared cache while either uses it. If the shared archive is missing, the first add-on to start generates it from BlueMap’s cached client. Custom packs stay separate.
+
+If you'd like to use your own pack, put `item-icons.zip` in `plugins/BlueMapSignMarkers/`. Remove it and run `/bmsignmarkers reload` to go back to automatic generation. The offline renderer in `tools/` is optional.
 
 Animated items use a single frame. Some models are simplified. The plugin logs items it can't render and skips them. The reference shows 60 suggestions in ten categories, with up to 24 items per page in search results and **All icons**. If you remove the plugin, the published files stay in the web root.
 
@@ -321,7 +335,7 @@ If the log reports an unreadable region, the plugin leaves the original file alo
 
 ## Troubleshooting
 
-- **Pins appear with a default icon.** Wait for first-run rendering. Check the log for a missing client or an unsupported item. See [automatic icon generation](../README.md#automatic-icon-generation) for cache and override behavior.
+- **Pins appear with a default icon.** Wait for first-run rendering. Check the log for a missing client or an unsupported item. See [Where do the icons come from?](#where-do-the-icons-come-from) for cache and override behavior.
 - **The button is missing.** Check both icon flags and confirm `signmarkers/icons.html` exists under the BlueMap web root. Reload BlueMap and refresh the browser.
 - **A layer is missing.** Check the active map, layer visibility, distance limits and that map's `render-mask` in `plugins/BlueMap/maps/<id>.conf`. Check point counts and matching labels. For player-defined routes and boundaries, the same player needs to place all the signs.
 - **A changed prefix stops matching.** Check the first nonempty line against the new prefix. Reload BlueMap. Re-edit old signs if the registry lacks their original text. Check the log for duplicate prefixes and invalid regexes.
