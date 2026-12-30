@@ -25,11 +25,10 @@ Sign Markers and BlueMap TradeDirectory can share generated item icons when both
 
 - `/bmsignmarkers status` checks the BlueMap connection and shows whether the last icon update failed.
 - `/bmsignmarkers reload` applies configuration changes without reloading BlueMap.
-- `/bmsignmarkers web` publishes web-only changes without restarting Paper. Stage the JAR in `plugins/update/` under the installed filename and leave it there for the next restart.
 
-The new `bluemapsignmarkers.reload` permission covers both `reload` and `web`. It defaults to operators. The `bluemapsignmarkers.admin` permission alone does not grant reload access.
+The new `bluemapsignmarkers.reload` permission defaults to operators. The `bluemapsignmarkers.admin` permission alone does not grant reload access.
 
-See [website settings](docs/configuration.md#website-settings) and [web-only updates](README.md#publish-a-web-only-update) for details.
+See [website settings](docs/configuration.md#website-settings) for details.
 
 ## 0.9.1.1 beta
 

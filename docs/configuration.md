@@ -101,7 +101,7 @@ These are ordinary Paper permissions. Use your permissions plugin if you want to
 | `bluemapsignmarkers.icons` | Everyone | Use item codes on pins and run `/bmsignmarkers icons` |
 | `bluemapsignmarkers.edit.others` | Operators | Edit another player’s marked sign without taking ownership |
 | `bluemapsignmarkers.admin` | Operators | Check status and ignore the four limits below |
-| `bluemapsignmarkers.reload` | Operators | Reload YAML and marker settings or publish a staged web update with `/bmsignmarkers web` |
+| `bluemapsignmarkers.reload` | Operators | Reload settings with `/bmsignmarkers reload` |
 
 You can remove your own tag even if you’ve lost permission to make new pins. Giving someone permission to edit other players’ signs still leaves the marker type and icon checks in place. The icon reference on the web stays public.
 

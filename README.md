@@ -52,25 +52,13 @@ Keep the existing `plugins/BlueMapSignMarkers/` folder, including your signs, ic
 
 ## Commands and permissions
 
-Edit `plugins/BlueMapSignMarkers/config.yml`. Run `/bmsignmarkers reload` and refresh the browser. Use `/bmsignmarkers status` to check the connection and item icons. Restart Paper if the Java code or `web.directory` changes. JourneyMap sharing is opt-in. Set `web.show-button: false` to hide the map button while keeping the page and command.
+Edit `plugins/BlueMapSignMarkers/config.yml`. Run `/bmsignmarkers reload` and refresh the browser. Use `/bmsignmarkers status` to check the connection and item icons. Restart Paper if you change `web.directory`. JourneyMap sharing is opt-in. Set `web.show-button: false` to hide the map button while keeping the page and command.
 
 | Command | Permission | Default |
 | --- | --- | --- |
 | `/bmsignmarkers` or `/bmsignmarkers icons` | `bluemapsignmarkers.icons` | Everyone |
 | `/bmsignmarkers status` | `bluemapsignmarkers.admin` | Operators |
 | `/bmsignmarkers reload` | `bluemapsignmarkers.reload` | Operators |
-| `/bmsignmarkers web` | `bluemapsignmarkers.reload` | Operators |
-
-### Publish a web-only update
-
-Use this for changes to the website alone. For a version upgrade, replace the JAR and restart Paper.
-
-1. Build the JAR with only the existing templates in `src/main/resources/reference/` changed. Keep the same Java code, version and build tools.
-2. Upload the finished JAR to Paper's update folder (normally `plugins/update/`) under the exact filename of the installed JAR. Keep the running file in place.
-3. Run `/bmsignmarkers web`. Refresh `icons.html` and hard-refresh any open BlueMap tabs to see map script and style changes.
-4. Leave the staged file in place. The running plugin keeps the templates across configuration reloads. Paper installs the JAR at the next normal restart.
-
-The command compares both archives and reads only supported web templates. It keeps the configured branding and generated data. A failed check leaves the page unchanged. Paper can still install a rejected JAR on restart, so move any unwanted update out of the update folder. To roll back before restart, stage a copy of the original JAR and run the same command again.
 
 ## Guides
 
