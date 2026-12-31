@@ -52,7 +52,8 @@ public final class ItemIcons {
             throw new IllegalArgumentException("journey-map must be a configuration section");
         for (var key : List.of("journey-map.enabled", "journey-map.visible-by-default"))
             if (config.contains(key) && !config.isBoolean(key)) throw new IllegalArgumentException("Invalid boolean for " + key);
-        return WebSettings.read(config,"signmarkers","icons.html","BlueMap Sign Markers","Sign icons");
+        com.tpwalke2.bluemapsignmarkers.journey.JourneyMapTask.categories(config);
+        return WebSettings.read(config,"signmarkers","icons.html","BlueMap Sign Markers Extended","Sign icons");
     }
     public static WebSettings validateReload(org.bukkit.configuration.ConfigurationSection config, Path folder) {
         var next = validateSettings(config);

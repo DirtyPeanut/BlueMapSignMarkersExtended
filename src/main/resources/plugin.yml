@@ -7,9 +7,15 @@ softdepend: [journeymap]
 description: Create BlueMap markers from signs and hanging signs.
 commands:
   bmsignmarkers:
-    description: Browse available sign icons
-    usage: /bmsignmarkers [icons | status | reload | web]
+    description: Find map markers, list your signs and browse sign icons
+    usage: /bmsignmarkers [help | search <term> | list [category] | icons | status | reload [web]]
 permissions:
+  bluemapsignmarkers.search:
+    description: Search published sign markers
+    default: true
+  bluemapsignmarkers.list:
+    description: List your own map signs and check usage
+    default: true
   bluemapsignmarkers.create:
     description: Create and change map markers
     default: true
@@ -34,8 +40,11 @@ permissions:
   bluemapsignmarkers.edit.others:
     description: Edit markers belonging to another player
     default: op
-  bluemapsignmarkers.admin:
-    description: Check status and bypass marker and category limits
+  bluemapsignmarkers.status:
+    description: Check plugin status
+    default: op
+  bluemapsignmarkers.bypass.limits:
+    description: Ignore marker, category and shape point limits
     default: op
   bluemapsignmarkers.reload:
     description: Reload configuration or publish staged web assets

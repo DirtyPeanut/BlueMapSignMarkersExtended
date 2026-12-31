@@ -385,7 +385,7 @@ class PaperLifecycleTest {
         BlueMapAPIConnector.registerWorld("example:custom","custom_world");
         api.enable();
         String actor = "00000000-0000-0000-0000-000000000001";
-        java.util.function.Predicate<String> user = n -> !n.equals("admin");
+        java.util.function.Predicate<String> user = n -> !n.equals("status") && !n.equals("bypass.limits");
         try {
             SignManager.start();
             var base = new SignEntry(new SignEntryKey(44,65,1,"example:custom"),actor,null,null,1,

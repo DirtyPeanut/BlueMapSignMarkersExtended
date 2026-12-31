@@ -10,6 +10,9 @@ import com.tpwalke2.bluemapsignmarkers.config.ConfigManager;
 import de.bluecolored.bluemap.api.BlueMapAPI;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.Command;
+import java.util.function.Predicate;
+import static net.kyori.adventure.text.Component.text;
+import static net.kyori.adventure.text.format.NamedTextColor.*;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -119,7 +122,8 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
             BlueMapAPI.getInstance().ifPresent(ItemIcons::publish);
             sender.sendMessage("Sign settings reloaded. Rechecking loaded chunks.");
             if (ItemIcons.publicationFailed()) sender.sendMessage("Web update failed. Check the server log.");
-            else if (ItemIcons.publishing()) sender.sendMessage("Updating the icon page. Check /bmsignmarkers status.");
+            else if (ItemIcons.publishing()) sender.sendMessage("Updating the icon page."
+                    + (permitted("status", sender::hasPermission) ? " Check /bmsignmarkers status." : ""));
         } catch (Exception ex) {
             sender.sendMessage("Could not reload sign markers. " + ex.getMessage());
         }
@@ -136,39 +140,103 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         sender.sendMessage("Tracked signs " + SignManager.getAll().size() + ". Icons " + icons
                 + ". Chunks awaiting recheck " + rescan.size() + ".");
         if (ItemIcons.publicationFailed())
-            sender.sendMessage("Last web update failed. Check the server log and run /bmsignmarkers reload.");
+            sender.sendMessage("Last web update failed. Check the server log."
+                    + (permitted("reload", sender::hasPermission) ? " Run /bmsignmarkers reload." : ""));
         if (ConfigManager.get().itemIcons()) sender.sendMessage(ItemIcons.webSettings().page("icons.html"));
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 2 && args[0].equalsIgnoreCase("reload")
+                && permitted("reload", sender::hasPermission)
+                && "web".startsWith(args[1].toLowerCase(Locale.ROOT))) return List.of("web");
         if (args.length != 1) return List.of();
-        return List.of("icons", "status", "reload", "web").stream()
-                .filter(action -> action.startsWith(args[0].toLowerCase(Locale.ROOT)))
-                .filter(action -> sender.hasPermission("bluemapsignmarkers." + (action.equals("status") ? "admin" : action.equals("web") ? "reload" : action)))
+        return suggestions(args[0], ConfigManager.get().itemIcons(), permissions(sender));
+    }
+
+    private static Predicate<String> permissions(CommandSender sender) {
+        return node -> (sender instanceof org.bukkit.entity.Player || !node.equals("bluemapsignmarkers.list"))
+                && sender.hasPermission(node);
+    }
+
+    private final MarkerChat markerChat = new MarkerChat();
+    private static final List<String> ACTIONS = List.of("help", "search", "list", "icons", "status", "reload");
+
+    private static boolean permitted(String action, Predicate<String> allowed) {
+        return switch (action) {
+            case "help" -> true;
+            case "search", "list" -> allowed.test("bluemapsignmarkers." + action);
+            case "icons" -> allowed.test("bluemapsignmarkers.icons");
+            case "status" -> allowed.test("bluemapsignmarkers.status");
+            case "reload", "reload web" -> allowed.test("bluemapsignmarkers.reload");
+            default -> false;
+        };
+    }
+
+    static List<String> suggestions(String prefix, boolean icons, Predicate<String> allowed) {
+        return ACTIONS.stream()
+                .filter(action -> icons || !action.equals("icons"))
+                .filter(action -> action.startsWith(prefix.toLowerCase(Locale.ROOT)))
+                .filter(action -> permitted(action, allowed))
                 .toList();
+    }
+
+    static Map<String, String> help(boolean icons, Predicate<String> allowed) {
+        var lines = new LinkedHashMap<String, String>();
+        for (String option : suggestions("", icons, allowed)) {
+            switch (option) {
+                case "search" -> lines.put("search <term>", "Find published markers");
+                case "list" -> lines.put("list [category]", "Your signs and limits");
+                case "icons" -> lines.put("icons", "Open the sign icon directory");
+                case "status" -> lines.put("status", "Check BlueMap, JourneyMap and sign icons");
+                case "reload" -> {
+                    lines.put("reload", "Reload sign settings");
+                    lines.put("reload web", "Update the map and icon pages from a staged JAR");
+                }
+            }
+        }
+        return lines;
+    }
+
+    static String action(String... args) {
+        if (args.length == 0) return "icons";
+        if (args.length == 2 && args[0].equalsIgnoreCase("reload") && args[1].equalsIgnoreCase("web")) return "reload web";
+        if (args[0].equalsIgnoreCase("search") || args[0].equalsIgnoreCase("list"))
+            return args[0].toLowerCase(Locale.ROOT);
+        if (args.length != 1) return "";
+        String action = args[0].toLowerCase(Locale.ROOT);
+        return ACTIONS.contains(action) ? action : "";
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command,
                              String label, String[] args) {
-        var action = args.length == 1 ? args[0].toLowerCase(Locale.ROOT) : "";
-        if (action.equals("status") || action.equals("reload") || action.equals("web")) {
-            if (!sender.hasPermission("bluemapsignmarkers." + (action.equals("status") ? "admin" : action.equals("web") ? "reload" : action))) {
-                sender.sendMessage("You don't have permission to run this command.");
-            } else if (action.equals("status")) status(sender);
-            else if (action.equals("web")) {
+        String action = action(args);
+        if (action.isEmpty() || action.equals("help")) {
+            var lines = help(ConfigManager.get().itemIcons(), permissions(sender));
+            sender.sendMessage(text("/bmsignmarkers", GOLD));
+            if (lines.isEmpty()) sender.sendMessage("No other sign commands are available to you.");
+            lines.forEach((name, description) ->
+                    sender.sendMessage(text(name + "  ", AQUA).append(text(description, WHITE))));
+            return true;
+        }
+        if (!permitted(action, sender::hasPermission)) {
+            sender.sendMessage("You don't have permission to run this command.");
+            return true;
+        }
+        if (action.equals("list") || action.equals("search")) {
+            markerChat.show(sender, action, args);
+            return true;
+        }
+        if (!action.equals("icons")) {
+            if (action.equals("status")) status(sender);
+            else if (action.equals("reload web")) {
                 try {
                     var api = BlueMapAPI.getInstance().orElseThrow(() -> new IllegalStateException("BlueMap is not ready."));
                     ItemIcons.updateWeb(api, getDataFolder().toPath().resolveSibling(getFile().getName()), getServer().getUpdateFolderFile().toPath());
                     sender.sendMessage("Web assets published. Refresh the browser. Leave the staged JAR for the next restart.");
                 } catch (Exception ex) { sender.sendMessage("Web update failed. " + ex.getMessage()); }
             } else reloadSettings(sender);
-            return true;
-        }
-        if (args.length > 1 || (args.length==1 && !args[0].equalsIgnoreCase("icons"))) return false;
-        if (!sender.hasPermission("bluemapsignmarkers.icons")) {
-            sender.sendMessage("You don't have permission to run this command.");
             return true;
         }
         var page = ItemIcons.webSettings();
@@ -299,8 +367,9 @@ public final class BlueMapSignMarkersPlugin extends JavaPlugin implements Listen
         schedule(event.getBlock(), event.getPlayer().getUniqueId().toString());
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
         var parsed = SignManager.preview(event.lines().stream().map(plain::serialize).toArray(String[]::new));
-        if (parsed.icon() != null && ItemIcons.ready() && !ItemIcons.contains(parsed.icon())) {
-            event.getPlayer().sendMessage("Unknown icon :" + parsed.icon() + ":. Using the default pin. Try /bmsignmarkers icons.");
+        if (parsed.icon() != null && ConfigManager.get().itemIcons() && ItemIcons.ready() && !ItemIcons.contains(parsed.icon())) {
+            event.getPlayer().sendMessage("Unknown icon :" + parsed.icon() + ":. Using the default pin."
+                    + (permitted("icons", event.getPlayer()::hasPermission) ? " Try /bmsignmarkers icons." : ""));
         }
     }
 

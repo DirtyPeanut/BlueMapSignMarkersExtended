@@ -10,6 +10,8 @@ Run `node --test src/test/js/labels.test.cjs` to verify the BlueMap sidebar labe
 
 To check the build in game, try both sides of a hanging sign. Cancel an edit, dye the sign and remove its support. Check the map after unloading the chunk, running `/bluemap reload` and restarting Paper. If you have multiple maps of the same world, check each map's render mask.
 
+Run `/bmsignmarkers search` with a marker name and compare the results with BlueMap. Use `/bmsignmarkers list` as two players to check ownership and limits. If JourneyMap is installed, change `journey-map.categories` and reload. Check that excluded pins stay on BlueMap and that unrelated waypoints keep their visibility settings.
+
 ## Pull requests
 
 1. Create a branch from `main`. Keep each change focused and add a regression test for changed behavior.

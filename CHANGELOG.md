@@ -2,6 +2,39 @@
 
 Versions use four numbers for milestone, major feature, minor feature and bug fix, in that order.
 
+## 0.9.3.0
+
+### What's new
+
+- **Find markers in chat.** Use `/bmsignmarkers search iron` to search published markers. Distances include height. Hover for coordinates or click to open BlueMap when the server has a public URL.
+- **Check your signs and limits.** Run `/bmsignmarkers list` or filter by category with `/bmsignmarkers list Farm`. Unfinished routes and boundaries count toward your limits too.
+- **Choose which pins go to JourneyMap.** Set `journey-map.categories` to the BlueMap layers you want to share. Leave it out to keep sharing all pin categories.
+- **JourneyMap groups follow BlueMap layers.** Look for **G-POI** for `[poi]` signs. If your server shares the Farm layer, turn on **G-Farm** to see its pins. You can still hide individual pins.
+
+### Other improvements
+
+- **Added `/bmsignmarkers help`.** Lists the commands you can run and what each one does. `/bmsignmarkers` opens the icon directory when item icons are enabled.
+- **Separated status access from marker limits.** `bluemapsignmarkers.status` grants access to `/bmsignmarkers status`. The new `bluemapsignmarkers.bypass.limits` permission lets players ignore marker, category and shape point limits.
+- **Renamed `/bmsignmarkers web` to `/bmsignmarkers reload web`.** This command updates sign labels, tooltips and the icon directory from a staged plugin JAR without restarting Paper. Use `/bmsignmarkers reload` after editing the configuration.
+- **Updated tab completion.** If you have the `bluemapsignmarkers.reload` permission, Tab now suggests `web` under `reload`.
+
+### Bug fixes
+
+- Invalid commands used to show everyone the full command list, including admin commands. Players now see only the commands they can use.
+- Command help and tab completion no longer suggest `icons` when the server has item icons disabled.
+
+### Upgrading from 0.9.2.0
+
+Replace the JAR and restart Paper. Update any scripts or command menus that use `/bmsignmarkers web`. The old command has been removed. Existing signs and settings stay the same. For versions before 0.9.2.0, check the [earlier upgrade steps](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/docs/configuration.md#upgrading-from-09-through-0911) first.
+
+Everyone can use `bluemapsignmarkers.search` and `bluemapsignmarkers.list` by default. Review search access if your web map requires a login. Chat search includes published sign text and coordinates.
+
+Sign Markers moves synced pins into their new groups automatically. Keep `waypoint-visibility/` so players retain their individual settings. Groups with no previously visible waypoints stay hidden on upgrade. New groups start hidden by default. New pins follow the group setting.
+
+Operators have status access and bypass marker limits by default. If you set `bluemapsignmarkers.admin` in your permissions manager, move its grants and denials to `bluemapsignmarkers.status` and `bluemapsignmarkers.bypass.limits` to keep the same behavior. The old permission has been removed.
+
+[Player guide](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/docs/player-guide.md) · [Server settings](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/blob/main/docs/configuration.md)
+
 ## 0.9.2.0
 
 ### What's new

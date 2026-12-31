@@ -53,6 +53,15 @@ final class MarkerRules {
         count(next, 1);
     }
 
+    SignManager.Usage usage(String owner) {
+        return new SignManager.Usage(markers.getOrDefault(owner,0), memberships.getOrDefault(owner,Map.of()).size(), layers.size());
+    }
+
+    int points(SignEntryKey key) {
+        var slot = slots.get(key);
+        return slot == null || slot.shape == null ? 0 : shapes.getOrDefault(slot.shape,0);
+    }
+
     private static boolean full(int current, int limit) { return limit > 0 && current >= limit; }
 
     // Reserve successful edits until Paper commits them. Otherwise a burst in one tick can exceed a cap.
@@ -73,7 +82,7 @@ final class MarkerRules {
         if (next.icon && !allowed.test("icons")) return "You can't use item icons on map signs.";
         if (next.category != null && !layers.containsKey(next.category) && !allowed.test("create.category"))
             return "You can use an existing map category, but you can't start a new one.";
-        if (!allowed.test("admin")) {
+        if (!allowed.test("bypass.limits")) {
             if ((old == null || !next.owner.equals(old.owner))
                     && full(markers.getOrDefault(next.owner, 0), config.maxMarkersPerPlayer()))
                 return "You've reached the map sign limit. Remove a marker first.";

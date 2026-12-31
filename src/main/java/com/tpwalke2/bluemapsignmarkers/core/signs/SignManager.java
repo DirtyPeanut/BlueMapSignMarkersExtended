@@ -55,6 +55,35 @@ public class SignManager implements IResetHandler {
         return getInstance().getAllSigns();
     }
 
+    public record Usage(int signs, int categories, int serverCategories) {}
+    public record Listing(SignEntryKey key, String owner, String layer, String category,
+                          String label, String kind, String markerId, int points) {}
+
+    public static Usage usage(String owner) {
+        var manager = getInstance();
+        synchronized (manager) { return manager.rules.usage(owner); }
+    }
+
+    public static List<Listing> listings() {
+        var manager = getInstance();
+        synchronized (manager) {
+            var result = new ArrayList<Listing>();
+            for (var entry : manager.signCache.values()) {
+                var rep = SignTransitionResolver.computeRepresentation(entry, manager.runtimeConfig.prefixGroupMap());
+                if (rep == null) continue;
+                var key = entry.key();
+                var group = rep.group();
+                var set = new com.tpwalke2.bluemapsignmarkers.core.markers.MarkerSetIdentifier(key.parentMap(), group);
+                var kind = group.type().name().toLowerCase(java.util.Locale.ROOT);
+                var id = kind.equals("poi") ? new com.tpwalke2.bluemapsignmarkers.core.markers.MarkerIdentifier(
+                        key.x(), key.y(), key.z(), set).getId()
+                    : new com.tpwalke2.bluemapsignmarkers.core.markers.MultiPointMarkerIdentifier(kind, rep.label(), set).getId();
+                result.add(new Listing(key, entry.playerId(), group.layerId(), group.name(), rep.label(), kind, id, manager.rules.points(key)));
+            }
+            return List.copyOf(result);
+        }
+    }
+
     public record Pin(SignEntryKey key, String layer, String group, String label, String detail) {}
 
     public static boolean publicationsSettled() {

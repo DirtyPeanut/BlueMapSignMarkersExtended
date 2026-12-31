@@ -11,7 +11,7 @@ class MarkerRulesTest {
     private final MarkerRules rules = new MarkerRules();
     private BMSMConfigV2 config = new BMSMConfigV2();
     private static final String A = "00000000-0000-0000-0000-000000000001", B = "00000000-0000-0000-0000-000000000002";
-    private static final Predicate<String> USER = n -> !Set.of("edit.others","admin").contains(n);
+    private static final Predicate<String> USER = n -> !Set.of("edit.others","status","bypass.limits").contains(n);
     private static SignEntryKey key(int x) { return new SignEntryKey(x, 64, 0, "world"); }
 
     private static MarkerRules.Slot point(int x, String owner, String tag, String label) {
@@ -25,6 +25,20 @@ class MarkerRulesTest {
     }
     private String add(int x, MarkerRules.Slot slot) {
         return rules.reserve(key(x), slot.owner(), slot, USER, config);
+    }
+
+    @Test void usageTracksOwnershipCategoriesAndIncompleteShapes() {
+        assertNull(add(1,pin(A,"Farm")));
+        assertNull(add(2,pin(A,"Farm")));
+        assertNull(add(3,point(3,B,"[Line:Road]","Main")));
+        assertEquals(new SignManager.Usage(2,1,2),rules.usage(A));
+        assertEquals(1,rules.points(key(3)));
+        assertNull(add(4,point(4,B,"[Line:Road]","Main")));
+        assertEquals(2,rules.points(key(3)));
+        rules.put(key(1),null);
+        rules.put(key(2),null);
+        assertEquals(new SignManager.Usage(0,0,1),rules.usage(A));
+        assertEquals(new SignManager.Usage(2,1,1),rules.usage(B));
     }
 
     @Test void generalAndTypePermissionsAreIndependent() {
@@ -59,6 +73,17 @@ class MarkerRulesTest {
         rules.put(key(1), null);
         assertNull(add(3,pin(A,"one")));
         assertNull(rules.reserve(key(4),A,pin(A,"two"),n -> true,config));
+    }
+
+    @Test void statusAndLimitBypassAreIndependent() {
+        config = config.withLimits(1,1,1,0);
+        assertNull(add(1,pin(A,"one")));
+        var status = USER.or("status"::equals);
+        var bypass = USER.or("bypass.limits"::equals);
+        assertNotNull(rules.reserve(key(2),A,pin(A,"two"),status,config));
+        assertNull(rules.reserve(key(2),A,pin(A,"two"),bypass,config));
+        assertNotNull(rules.reserve(key(1),B,null,bypass,config));
+        assertNotNull(rules.reserve(key(3),A,pin(A,"three"),bypass.and(n -> !n.equals("create")),config));
     }
 
     @Test void globalLimitAndPersonalMembership() {

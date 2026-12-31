@@ -11,11 +11,12 @@ Players can put markers on BlueMap using signs in Minecraft. This is an independ
 
 ### Extended features
 
+- **In-game search.** Find published markers, list your signs and check your limits.
 - **Player-created layers.** Players can create shared map layers and keep their own routes and boundaries separate.
 - **Item icons.** Choose an icon for each pin from a searchable directory of Minecraft items.
 - **Sign text.** Hide tags and icon codes in game. Click a map pin to read the full message.
 - **Server controls.** Set permissions and limits, reserve layer names and arrange layers on the map.
-- **JourneyMap integration.** Share pins and their item icons as waypoints. Players choose which ones to display.
+- **JourneyMap integration.** Choose which BlueMap layers share pins. Players can toggle a whole layer or individual waypoints.
 
 ### Requirements
 

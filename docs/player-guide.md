@@ -1,6 +1,6 @@
 # How do I add a pin to BlueMap?
 
-[Installation](../README.md#install) · [Server settings](configuration.md) · [Changelog](../CHANGELOG.md)
+[Installation](../README.md#install) · [Server settings](configuration.md) · [What's new](../CHANGELOG.md)
 
 Place a sign where you want the pin to show up. You can use either side of a regular sign or a hanging sign.
 
@@ -15,7 +15,7 @@ Please replant
 
 Look for the carrot on the map. The tip of the pin points to your sign. Click the pin to see the text next to the carrot. Click anywhere else on the map to close it.
 
-Using JourneyMap? If your server shares pins, open **Global** in the waypoint manager and turn on Community Farm. Look for the carrot. New pins start hidden unless your server owner changes that setting. You can turn each one on or off for yourself.
+Using JourneyMap? If your server shares pins, turn on **G-POI** in the waypoint manager and look for the carrot next to Community Farm. New groups start hidden by default. You can turn individual pins on or off inside the group.
 
 Edit the sign to change the name or icon for everyone. Try replacing `:carrot:` with `:wheat:`. If you remove the code or JourneyMap doesn't have that item icon, you'll see a regular waypoint in JourneyMap. Break the sign to remove the pin from both maps.
 
@@ -31,7 +31,7 @@ By default, the tag and icon code disappear when you click **Done**. On the farm
 
 ## How do I pick an icon?
 
-Click **Sign icons** on BlueMap. You can also type `/bmsignmarkers icons` in Minecraft to find the page.
+Click **Sign icons** on BlueMap. You can also type `/bmsignmarkers icons` in Minecraft to find the page. Use `/bmsignmarkers help` to see which commands you can run.
 
 ![Sign icons page with a search box above the suggested icons](images/icons.jpg)
 
@@ -52,7 +52,7 @@ Community Farm
 Please replant
 ```
 
-Now anyone can use `[Pin:Farm]` to add another farm to the same layer. Open **Menu > Markers** to turn all the farm pins on or off. By default, player-created layers are listed alphabetically.
+Now anyone can use `[Pin:Farm]` to add another farm to the same layer. Open **Menu > Markers** to turn all the farm pins on or off. By default, player-created layers are listed alphabetically. In JourneyMap, look for **G-Farm**. New farm pins follow your group setting.
 
 ![Two Farm pins in the same layer, with separate switches for Market and Harbor](images/layers.jpg)
 
@@ -84,6 +84,26 @@ For a park or mine, walk around the edge and place a sign at each corner. The ma
 **Place the signs yourself** in the same world. Copy the second line exactly, including capital letters. If a friend adds a `North Loop` sign, it won't connect to yours. You can both use the **Rail** layer. If your admin set up a separate tag like `[trail]`, signs from different players can connect there.
 
 **Want a different color?** Right-click one of the signs with dye. If you dye several signs, the map uses the color of the one you placed first. Dye it black to clear its color.
+
+## How do I find a marker?
+
+Run `/bmsignmarkers search iron farm`. Both words must appear somewhere in the marker name, description, category or type. Only markers on BlueMap appear in search. Nearby results come first. Distance includes height. Hover over a result for the coordinates and sign text. Click it to open BlueMap if your server has a public map URL.
+
+## How many signs can I place?
+
+Run `/bmsignmarkers list` to see your signs and how much of each limit you've used. Use `/bmsignmarkers list Farm` to narrow the list to matching categories.
+
+Each marked sign counts, including points in unfinished routes and boundaries. Only signs registered to you appear in your list. An older sign without a recorded owner can still appear in public search. Hover over a point to check the point limit. **Unmapped** means the plugin couldn't find a published marker for that sign. Edit or break the sign in the world to change or remove it.
+
+A route appears once in search. Your list shows each sign you placed on that route. Filtering your list by category leaves the usage totals unchanged.
+
+Both commands show five results per page. Click **Next** or add `--page 2` to the command.
+
+## Where are my JourneyMap pins?
+
+If your server shares pins with JourneyMap, open **Manage Waypoints**. Look for **G-POI** for `[poi]` signs or a group such as **G-Farm** for `[Pin:Farm]`. Turn on the group to see its pins. You can hide individual pins too.
+
+Server owners choose which categories to share. Routes and boundaries stay on BlueMap.
 
 ## Why won’t it let me add a pin?
 

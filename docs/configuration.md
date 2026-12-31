@@ -1,6 +1,6 @@
 # Server configuration
 
-[Installation](../README.md#install) | [Player guide](player-guide.md) | [Version history](../CHANGELOG.md)
+[Installation](../README.md#install) | [Player guide](player-guide.md) | [What's new](../CHANGELOG.md)
 
 Look in `plugins/BlueMapSignMarkers/` after you start Paper for the first time.
 
@@ -12,7 +12,8 @@ Look in `plugins/BlueMapSignMarkers/` after you start Paper for the first time.
 | Set up your own tags and icons | [Static groups](#static-groups) |
 | Change the icon page title or link it in chat | [Website settings](#website-settings) |
 | Share sign pins as global waypoints | [JourneyMap](#journeymap) |
-| Update an earlier Paper installation | [Upgrade notes](#upgrading-from-09-through-0911) |
+| Update from 0.9.2.0 | [Upgrade notes](../CHANGELOG.md#upgrading-from-0920) |
+| Update from 0.9 through 0.9.1.1 | [Earlier upgrade steps](#upgrading-from-09-through-0911) |
 | Move from Fabric or restore sign data | [Migration and backups](#migration-and-backups) |
 | Find a missing pin or icon | [Troubleshooting](#troubleshooting) |
 
@@ -99,10 +100,17 @@ These are ordinary Paper permissions. Use your permissions plugin if you want to
 | `bluemapsignmarkers.create.area` | Everyone | Outline an area |
 | `bluemapsignmarkers.create.volume` | Everyone | Mark a volume |
 | `bluemapsignmarkers.create.category` | Everyone | Start a new player-defined layer |
+| `bluemapsignmarkers.search` | Everyone | Search markers published on BlueMap |
+| `bluemapsignmarkers.list` | Everyone | List your own signs and check limits |
 | `bluemapsignmarkers.icons` | Everyone | Use item codes on pins and run `/bmsignmarkers icons` |
 | `bluemapsignmarkers.edit.others` | Operators | Edit another player’s marked sign without taking ownership |
-| `bluemapsignmarkers.admin` | Operators | Check status and ignore the four limits below |
-| `bluemapsignmarkers.reload` | Operators | Reload settings with `/bmsignmarkers reload` |
+| `bluemapsignmarkers.status` | Operators | Check plugin status |
+| `bluemapsignmarkers.bypass.limits` | Operators | Ignore all four limits below |
+| `bluemapsignmarkers.reload` | Operators | Reload settings or update web files |
+
+Manage grants and denials in your server’s permissions manager. Status, reload and limit exemptions are independent. Players who bypass limits still need permission to create markers or edit other players’ signs.
+
+**Upgrading from 0.9.2.0** Replace any `bluemapsignmarkers.admin` grants or denials with `bluemapsignmarkers.status` for status checks and `bluemapsignmarkers.bypass.limits` for limit exemptions. The old node has no effect.
 
 You can remove your own tag even if you’ve lost permission to make new pins. Giving someone permission to edit other players’ signs still leaves the marker type and icon checks in place. The icon reference on the web stays public.
 
@@ -125,13 +133,21 @@ The counts include tracked signs in unloaded chunks. A route starts counting wit
 
 ## Commands and permissions
 
+Players with `bluemapsignmarkers.search` can find published markers in chat, including markers on layers that start hidden. A password on the website does not restrict chat search. Deny this permission in your permissions manager if you want to restrict access. The separate `bluemapsignmarkers.list` permission shows players their own signs and usage.
+
+Run `/bmsignmarkers help` to see the commands available to you. If item icons are disabled, the list omits `icons`.
+
 Edit `plugins/BlueMapSignMarkers/config.yml`. Run `/bmsignmarkers reload` and refresh the browser. Use `/bmsignmarkers status` to check the connection and item icons. Restart Paper if you change `web.directory`. JourneyMap sharing is opt-in. Set `web.show-button: false` to hide the map button while keeping the page and command.
 
 | Command | Permission | Default |
 | --- | --- | --- |
+| `/bmsignmarkers help` | None | Everyone |
 | `/bmsignmarkers` or `/bmsignmarkers icons` | `bluemapsignmarkers.icons` | Everyone |
-| `/bmsignmarkers status` | `bluemapsignmarkers.admin` | Operators |
+| `/bmsignmarkers search <term>` | `bluemapsignmarkers.search` | Everyone |
+| `/bmsignmarkers list [category]` | `bluemapsignmarkers.list` | Players |
+| `/bmsignmarkers status` | `bluemapsignmarkers.status` | Operators |
 | `/bmsignmarkers reload` | `bluemapsignmarkers.reload` | Operators |
+| `/bmsignmarkers reload web` | `bluemapsignmarkers.reload` | Operators |
 
 ## Reloading settings
 
@@ -291,15 +307,19 @@ journey-map:
   visible-by-default: false
 ```
 
-Run `/bmsignmarkers reload`. In JourneyMap's waypoint manager, open **Global** and turn on the farm. Rename the sign and the waypoint should show the new name within a few seconds. Lines of sign text join with spaces in the waypoint name.
+To share only selected categories, add `categories: [Farm, Points of Interest]` under `journey-map`. Use the full BlueMap layer names, without `G-`. Capitalization doesn't matter. Omit `categories` to share all pin categories or set `categories: []` to share none. After a reload, the plugin removes its waypoints for excluded categories. The pins stay on BlueMap.
+
+Run `/bmsignmarkers reload`. In JourneyMap's waypoint manager, turn on **G-POI** to see the `[poi]` example. With `dynamicCategories` enabled, a `[Pin:Farm]` sign goes in **G-Farm**. Rename the sign and the waypoint should show the new name within a few seconds. Lines of sign text join with spaces in the waypoint name.
 
 **How do I get the same icon on both maps?** Put `:carrot:` on the sign. That's it. Existing pins update too. Changing the icon keeps the same waypoint and each player's visibility choice.
 
 JourneyMap uses item textures from the player's game. BlueMap can also draw icons from models, so its list is longer. If the sign has no icon or the cached Minecraft client has no matching item texture, JourneyMap uses its regular pin. For example, `:stone:` still shows a block on BlueMap. A custom `item-icons.zip` only changes the artwork on the web map.
 
-The plugin leaves the Global group alone. Each new pin starts hidden for each player. Set `visible-by-default: true` to start new pins visible instead. Players can turn individual pins on or off. Renaming a pin, reconnecting or restarting the server keeps those choices.
+Sign Markers creates a **G-** group for each selected BlueMap layer with published pins. It removes groups it created when they are empty. A group with the same name created by another plugin or a player stays separate. If you exclude a category and later add it back, JourneyMap receives a new group and new waypoints. Previous visibility choices for the removed group and pins may be lost.
 
-The first time you install this fix, it applies the default once to existing synced pins too. Back up `waypoint-visibility/` with the plugin's data. It tracks which waypoint IDs each player has already received. JourneyMap stores the player's actual choices.
+New groups start hidden for each player. Set `visible-by-default: true` to show new groups instead. Pins added later follow the group setting. Players can also hide individual pins.
+
+On upgrade, existing pins move out of **Global** with their waypoint IDs and individual visibility settings intact. Individually hidden waypoints stay hidden even when the group is on. A group starts hidden if the player hid **Global** or had every previous waypoint in that group turned off. Otherwise, the group starts visible. Back up `waypoint-visibility/` with the plugin’s data. It records which groups each player has seen. JourneyMap stores their choices.
 
 Only pins this plugin publishes on at least one BlueMap map get a waypoint. A sign on two maps still gets one. Routes, areas and volumes stay on BlueMap. Signs outside every map's render mask are skipped.
 

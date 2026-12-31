@@ -18,13 +18,14 @@ Place a regular or hanging sign with a configured tag on either side. Editing th
 
 | Feature | How it works |
 | --- | --- |
+| In-game search | Find published markers with `/bmsignmarkers search farm`. Use `/bmsignmarkers list` to see your signs and limits. |
 | Player-created layers | Players can share a layer such as `[Pin:Farm]` while keeping their routes and boundaries separate. |
 | Item icons | Choose an icon per pin. For example, `:carrot:` marks a farm with a carrot. |
 | Icon directory | Search Minecraft items in **Sign icons** on BlueMap and copy their codes. |
 | Sign text | Hide tags and icon codes in game while keeping them available when editing. |
 | Expandable pins | Click a pin to read the full message. |
 | Server settings | Set permissions and limits, reserve layer names and arrange layers on the map. |
-| JourneyMap | Share pins and item icons as global waypoints. Players choose which ones to display. |
+| JourneyMap | Choose which BlueMap layers share pins. Players can toggle a whole layer or individual pins. |
 
 ## Compatibility
 
@@ -40,14 +41,15 @@ Players can join with vanilla Minecraft. Only players who want JourneyMap waypoi
 ## Install
 
 1. Install BlueMap on Paper and verify that the map opens in a browser.
-2. Stop Paper. Place the [release JAR](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/releases/latest) in `plugins/`. If updating, read the [upgrade notes](docs/configuration.md#upgrading-from-09-through-0911) and replace the old JAR.
-3. Start Paper. As an operator, run `/bmsignmarkers status` to check the connection and item icons.
+2. Stop Paper. Place the [release JAR](https://github.com/DirtyPeanut/BlueMapSignMarkersExtended/releases/latest) in `plugins/`. If updating, read the [upgrade notes](CHANGELOG.md#upgrading-from-0920) and replace the old JAR.
+3. Start Paper. As an operator, run `/bmsignmarkers status` to check the connection and item icons. Use `/bmsignmarkers help` to see the commands you can run.
 4. Put `[poi]` on the first line of a sign and `Community Farm` on the second. Look under **Points of Interest** on BlueMap.
 
 ## Documentation
 
 ### For players
 
+- [Find a marker](docs/player-guide.md#how-do-i-find-a-marker) or [check your sign limits](docs/player-guide.md#how-many-signs-can-i-place)
 - [Place a pin](docs/player-guide.md)
 - [Choose an item icon](docs/player-guide.md#how-do-i-pick-an-icon)
 - [Create a shared layer](docs/player-guide.md#can-i-make-my-own-category)
@@ -65,7 +67,7 @@ Players can join with vanilla Minecraft. Only players who want JourneyMap waypoi
 
 ## Known limitations
 
-Existing signs with matching tags can appear as chunks load. Anyone with map access can read published signs and see their locations. Review the map before sharing it.
+Existing signs with matching tags can appear as chunks load. Anyone with map access can read published signs and see their locations. Players with `bluemapsignmarkers.search` can also read published marker details and coordinates in chat, even if the website requires a login.
 
 Player-created layers and JourneyMap sharing are off by default. Before adding JourneyMap to an existing server, [check the world ID setting](docs/configuration.md#keeping-existing-maps-and-waypoints). A different world ID can make existing client maps and waypoints appear to be missing.
 
